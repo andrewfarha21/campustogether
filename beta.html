@@ -168,23 +168,52 @@ async function createProfile() {
     ? error.message
     : "Student profile created!";
 }
-
-function showSession(session) {
+  async function showSession(session) {
   document.getElementById("login").hidden = !!session;
   document.getElementById("account").hidden = !session;
 
-  if (session) {
-    document.getElementById("userEmail").textContent =
-      session.user.email;
+  const title = document.getElementById("welcomeTitle");
+  const username = document.getElementById("username");
+  const button = document.getElementById("createProfileBtn");
+  const status = document.getElementById("profileStatus");
+
+  title.textContent = "Welcome to CampusTogether";
+  username.style.display = "none";
+  button.style.display = "none";
+  status.textContent = "";
+
+  if (!session) return;
+
+  document.getElementById("userEmail").textContent =
+    session.user.email;
+
+  const { data, error } = await db
+    .from("profiles")
+    .select("username")
+    .eq("id", session.user.id)
+    .maybeSingle();
+
+  if (error) {
+    status.textContent = error.message;
+    return;
+  }
+
+  if (data) {
+    title.textContent = "Welcome back, " + data.username;
+  } else {
+    username.style.display = "";
+    button.style.display = "";
   }
 }
+
+
 
 async function signOut() {
   await db.auth.signOut();
 }
 
 db.auth.onAuthStateChange((event, session) => {
-  showSession(session);
+  setTimeout(() => showSession(session), 0);
 });
 
 db.auth.getSession().then(({ data }) => {
