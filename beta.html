@@ -219,7 +219,37 @@ db.auth.onAuthStateChange((event, session) => {
 db.auth.getSession().then(({ data }) => {
   showSession(data.session);
 });
-</script>
+  async function loadRooms() {
+  const { data, error } = await db
+    .from('rooms')
+    .select('id,name');
 
+  if (error) {
+    console.log(error.message);
+    return;
+  }
+
+  const list = document.getElementById('roomsList');
+  list.replaceChildren();
+
+  data.forEach(room => {
+    const button = document.createElement('button');
+    button.textContent = room.name;
+    list.appendChild(button);
+  });
+  document.getElementById('roomsSection').style.display = 'block';
+}
+  document.addEventListener('DOMContentLoaded', async () => {
+  const { data } = await db.auth.getSession();
+
+  if (data.session) {
+    await loadRooms();
+  }
+});
+</script>
+<div id="roomsSection" style="display:none;">
+  <h2>Discussion Rooms</h2>
+  <div id="roomsList"></div>
+</div>
 </body>
 </html>
