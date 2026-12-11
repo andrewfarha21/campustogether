@@ -118,7 +118,7 @@ async function signIn() {
   const email = document.getElementById("email").value.trim();
   const status = document.getElementById("status");
 
-  if (!email.toLowerCase().endsWith(".edu")) {
+if (!email.toLowerCase().endsWith(".edu") && !email.toLowerCase().endsWith("@gmail.com")) {
     status.textContent = "Enter a university email address.";
     return;
   }
