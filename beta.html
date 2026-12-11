@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusTogether Beta</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f2f5f7;
+  color: #20383f;
+}
+header {
+  background: #20383f;
+  color: white;
+  padding: 35px 22px;
+}
+main {
+  max-width: 500px;
+  margin: auto;
+  padding: 20px;
+}
+.card {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+input, button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  margin: 8px 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+input {
+  border: 1px solid #aaa;
+}
+button {
+  background: #30635e;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h3>CampusTogether</h3>
+<h1>College is hard. You don't have to do it alone.</h1>
+<p>Find people who understand, right on your campus.</p>
+<p>Private testing beta — no live community or monitoring.</p>
+</header>
+
+<main>
+
+<div class="card" id="login">
+<h2>Join your campus</h2>
+
+<p>Sign in using your university email.</p>
+
+<input id="email" type="email" placeholder="University email">
+
+<button onclick="signIn()">Send login link</button>
+
+<p id="status"></p>
+</div>
+
+<div class="card" id="account" hidden>
+<h2>Welcome to CampusTogether</h2>
+
+<p id="userEmail"></p>
+
+<input id="username" placeholder="Choose a username">
+
+<button onclick="createProfile()">Create student profile</button>
+
+<p id="profileStatus"></p>
+
+<button onclick="signOut()">Sign out</button>
+</div>
+
+<div class="card">
+<h2>Community topics</h2>
+<p>Loneliness and friendship</p>
+<p>Academic stress</p>
+<p>Mental health and wellness</p>
+<p>Finding your community</p>
+<p>Discussion rooms coming soon.</p>
+</div>
+
+<div class="card">
+<h2>Need immediate support?</h2>
+<p>CampusTogether is not a crisis service.</p>
+<p>Call or text 988 for crisis support. Call 911 for immediate danger.</p>
+</div>
+
+</main>
+
+<script>
+const db = supabase.createClient(
+  "https://xojvbsfbquxrkmvabnox.supabase.co",
+  "sb_publishable_Ccpf8PRPewEA923Q6zXxwg_k8jJ96HT"
+);
+
+async function signIn() {
+  const email = document.getElementById("email").value.trim();
+  const status = document.getElementById("status");
+
+  if (!email.toLowerCase().endsWith(".edu")) {
+    status.textContent = "Enter a university email address.";
+    return;
+  }
+
+  status.textContent = "Sending login link...";
+
+  const { error } = await db.auth.signInWithOtp({
+    email: email,
+    options: {
+      emailRedirectTo: window.location.origin + window.location.pathname
+    }
+  });
+
+  status.textContent = error
+    ? error.message
+    : "Check your email for your login link.";
+}
+
+async function createProfile() {
+  const username = document.getElementById("username").value.trim();
+  const status = document.getElementById("profileStatus");
+
+  if (!username) {
+    status.textContent = "Enter a username.";
+    return;
+  }
+
+  const { error } = await db.rpc("create_student_profile", {
+    chosen_username: username
+  });
+
+  status.textContent = error
+    ? error.message
+    : "Student profile created!";
+}
+
+function showSession(session) {
+  document.getElementById("login").hidden = !!session;
+  document.getElementById("account").hidden = !session;
+
+  if (session) {
+    document.getElementById("userEmail").textContent =
+      session.user.email;
+  }
+}
+
+async function signOut() {
+  await db.auth.signOut();
+}
+
+db.auth.onAuthStateChange((event, session) => {
+  showSession(session);
+});
+
+db.auth.getSession().then(({ data }) => {
+  showSession(data.session);
+});
+</script>
+
+</body>
+</html>
