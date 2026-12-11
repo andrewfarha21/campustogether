@@ -123,18 +123,32 @@ async function signIn() {
     return;
   }
 
-  status.textContent = "Sending login link...";
+  status.textContent = "Sending verification code...";
 
   const { error } = await db.auth.signInWithOtp({
-    email: email,
-    options: {
-      emailRedirectTo: window.location.origin + window.location.pathname
-    }
+    email: email
   });
 
-  status.textContent = error
-    ? error.message
-    : "Check your email for your login link.";
+  if (error) {
+    status.textContent = error.message;
+    return;
+  }
+
+  status.textContent = "Check your email for your verification code.";
+
+  const token = prompt("Enter your email verification code:");
+
+  if (!token) return;
+
+  const { error: verifyError } = await db.auth.verifyOtp({
+    email: email,
+    token: token.trim(),
+    type: "email"
+  });
+
+  status.textContent = verifyError
+    ? verifyError.message
+    : "Successfully signed in!";
 }
 
 async function createProfile() {
