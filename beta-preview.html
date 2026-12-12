@@ -112,6 +112,7 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 <input id="email" type="email" placeholder="University email">
 
 <button onclick="signIn()">Send verification code</button>
+<label for="loginPassword">Returning students: password (optional)</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"><button onclick="passwordLogin()">Sign in with password</button>
 
 <p id="status"></p>
 </div>
@@ -127,7 +128,7 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 
 <p id="profileStatus"></p>
 
-<button onclick="signOut()">Sign out</button>
+<label for="newPassword">Set or change your password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><button onclick="setPassword()">Save password</button><p id="passwordStatus" role="status"></p><button onclick="signOut()">Sign out</button>
 </div>
 
 <div class="card">
@@ -153,6 +154,17 @@ const db = supabase.createClient(
   "sb_publishable_Ccpf8PRPewEA923Q6zXxwg_k8jJ96HT"
 );
 
+async function passwordLogin() {
+ const input=document.getElementById('loginPassword'), status=document.getElementById('status');
+ const email=document.getElementById('email').value.trim();
+ if(!email||!input.value){status.textContent='Enter your email and password.';return;}
+ try {const {error}=await db.auth.signInWithPassword({email,password:input.value});status.textContent=error?'Unable to sign in. Check your credentials or use an email verification code.':'Signed in.';}catch{status.textContent='Unable to sign in.';}finally{input.value='';}
+}
+async function setPassword(){
+ const input=document.getElementById('newPassword'),status=document.getElementById('passwordStatus');
+ if(input.value.length<12){status.textContent='Use at least 12 characters.';return;}
+ try{const {error}=await db.auth.updateUser({password:input.value});status.textContent=error?'Unable to save password. Sign in again using your email code and retry.':'Password saved. You can now sign in with your email and password.';}catch{status.textContent='Unable to save password.';}finally{input.value='';}
+}
 async function signIn() {
   const email = document.getElementById("email").value.trim();
   const status = document.getElementById("status");
@@ -260,6 +272,7 @@ async function createProfile() {
 
 
 async function signOut() {
+  document.getElementById("newPassword").value=""; document.getElementById("passwordStatus").textContent="";
   await db.auth.signOut();
 }
 
