@@ -51,6 +51,14 @@ button {
 #status {
   overflow-wrap: anywhere;
 }
+[hidden] { display:none !important; }
+#roomsSection, #chatSection { max-width: 700px; margin: 20px auto; padding: 24px; box-sizing:border-box; background:white; border-radius:16px; }
+textarea { width:100%; box-sizing:border-box; padding:12px; font:inherit; border:1px solid #aaa; border-radius:8px; resize:vertical; }
+button:disabled { opacity:.55; cursor:not-allowed; }
+#messagesList { max-height:55vh; overflow:auto; overflow-wrap:anywhere; }
+#messagesList p { white-space:pre-wrap; padding:12px; background:#f2f5f7; border-radius:8px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #b58b35; outline-offset:2px; }
+@media(max-width:740px) { #roomsSection,#chatSection { margin:12px; } }
 </style>
 </head>
 
@@ -72,7 +80,7 @@ button {
 
 <input id="email" type="email" placeholder="University email">
 
-<button onclick="signIn()">Send login link</button>
+<button onclick="signIn()">Send verification code</button>
 
 <p id="status"></p>
 </div>
@@ -97,12 +105,12 @@ button {
 <p>Academic stress</p>
 <p>Mental health and wellness</p>
 <p>Finding your community</p>
-<p>Discussion rooms coming soon.</p>
+<p>Sign in to explore discussion rooms.</p>
 </div>
 
 <div class="card">
 <h2>Need immediate support?</h2>
-<p>CampusTogether is not a crisis service.</p>
+<p>CampusTogether is peer support, not professional care or a crisis service. Messages are not private and may be read by other signed-in users. Avoid sharing identifying or sensitive information.</p><p>Be respectful. Do not harass, threaten, or share someone else’s personal information.</p>
 <p>Call or text 988 for crisis support. Call 911 for immediate danger.</p>
 </div>
 
@@ -182,7 +190,16 @@ async function createProfile() {
   button.style.display = "none";
   status.textContent = "";
 
-  if (!session) return;
+  if (!session) {
+    currentRoomId = null;
+    document.getElementById('roomsSection').style.display = 'none';
+    document.getElementById('chatSection').style.display = 'none';
+    document.getElementById('messagesList').replaceChildren();
+    document.getElementById('messageInput').value = '';
+    document.getElementById('userEmail').textContent = '';
+    return;
+  }
+  if (currentRoomId === null) await loadRooms();
 
   document.getElementById("userEmail").textContent =
     session.user.email;
@@ -225,7 +242,8 @@ db.auth.getSession().then(({ data }) => {
     .select('id,name');
 
   if (error) {
-    console.log(error.message);
+    document.getElementById('roomsList').textContent = 'Unable to load rooms: ' + error.message;
+    document.getElementById('roomsSection').style.display = 'block';
     return;
   }
 
@@ -257,10 +275,10 @@ db.auth.getSession().then(({ data }) => {
   <div id="chatSection" style="display:none; padding:20px;">
   <h2 id="chatTitle"></h2>
 
-  <div id="messagesList" style="min-height:200px; padding:15px; background:white; border:1px solid #ccc; border-radius:10px;">
+  <div id="messagesList" role="log" aria-label="Discussion messages" style="min-height:200px; padding:15px; background:white; border:1px solid #ccc; border-radius:10px;">
   </div>
 
-  <textarea id="messageInput" placeholder="Write a message..." maxlength="1000"></textarea>
+  <label for="messageInput">Your message</label><textarea id="messageInput" placeholder="Write a message..." maxlength="1000"></textarea>
 
   <button id="sendButton" type="button">Send</button>
 
@@ -268,6 +286,8 @@ db.auth.getSession().then(({ data }) => {
 </div>
   <script>
 document.getElementById('backButton').onclick = () => {
+  currentRoomId = null;
+  document.getElementById('messagesList').replaceChildren();
   document.getElementById('chatSection').style.display = 'none';
   document.getElementById('roomsSection').style.display = 'block';
 };
@@ -286,18 +306,21 @@ async function openRoom(room) {
   await loadMessages();
 }
 
-async function loadMessages() {
+let messageRequest = 0;
+async function loadMessages(quiet = false) {
+  if (currentRoomId === null) return;
+  const request = ++messageRequest;
   const roomId = currentRoomId;
   const list = document.getElementById('messagesList');
-  list.textContent = 'Loading messages...';
+  if (!quiet) list.textContent = 'Loading messages...';
 
   const { data, error } = await db
     .from('messages')
     .select('content,created_at')
     .eq('room_id', roomId)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false }).limit(100);
 
-  if (roomId !== currentRoomId) return;
+  if (roomId !== currentRoomId || request !== messageRequest) return;
 
   if (error) {
     list.textContent = error.message;
@@ -310,9 +333,12 @@ async function loadMessages() {
     list.textContent = 'No messages yet. Start the conversation!';
   }
 
-  data.forEach(message => {
+  data.reverse().forEach(message => {
     const item = document.createElement('p');
     item.textContent = message.content;
+    const time = document.createElement('small');
+    time.textContent = new Date(message.created_at).toLocaleString();
+    item.append(document.createElement('br'), time);
     list.appendChild(item);
   });
 }
@@ -350,13 +376,20 @@ document.getElementById('sendButton').onclick = async () => {
     }
 
     if (currentRoomId === roomId) {
-      input.value = '';
+      if (input.value.trim() === content) input.value = '';
       await loadMessages();
     }
+  } catch (error) {
+    alert('Unable to send message. Please try again.');
   } finally {
     button.disabled = false;
   }
 };
+</script>
+<script>
+setInterval(() => {
+  if (currentRoomId !== null && !document.hidden) loadMessages(true);
+}, 5000);
 </script>
 </body>
 </html>
