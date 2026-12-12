@@ -112,7 +112,7 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 <input id="email" type="email" placeholder="University email">
 
 <button onclick="signIn()">Send verification code</button>
-<label for="loginPassword">Returning students: password (optional)</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"><button onclick="passwordLogin()">Sign in with password</button>
+<label for="loginIdentifier">Returning students: username or email</label><input id="loginIdentifier" autocomplete="username" placeholder="Username or university email" maxlength="254"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"><button onclick="passwordLogin()">Sign in with password</button>
 
 <p id="status"></p>
 </div>
@@ -156,14 +156,19 @@ const db = supabase.createClient(
 
 async function passwordLogin() {
  const input=document.getElementById('loginPassword'), status=document.getElementById('status');
- const email=document.getElementById('email').value.trim();
- if(!email||!input.value){status.textContent='Enter your email and password.';return;}
- try {const {error}=await db.auth.signInWithPassword({email,password:input.value});status.textContent=error?'Unable to sign in. Check your credentials or use an email verification code.':'Signed in.';}catch{status.textContent='Unable to sign in.';}finally{input.value='';}
+ const identifier=document.getElementById('loginIdentifier').value.trim();
+ if(!identifier||!input.value){status.textContent='Enter your username or email and password.';return;}
+ try {
+ let error;
+ if(identifier.includes('@')){({error}=await db.auth.signInWithPassword({email:identifier,password:input.value}));}
+ else {const result=await db.functions.invoke('username-login',{body:{username:identifier,password:input.value}});error=result.error;if(!error){if(!result.data?.access_token||!result.data?.refresh_token)throw Error('Invalid response');({error}=await db.auth.setSession({access_token:result.data.access_token,refresh_token:result.data.refresh_token}));}}
+ status.textContent=error?'Unable to sign in. Check your credentials or use an email verification code.':'Signed in.';
+ }catch{status.textContent='Unable to sign in. Use email verification if needed.';}finally{input.value='';}
 }
 async function setPassword(){
  const input=document.getElementById('newPassword'),status=document.getElementById('passwordStatus');
  if(input.value.length<12){status.textContent='Use at least 12 characters.';return;}
- try{const {error}=await db.auth.updateUser({password:input.value});status.textContent=error?'Unable to save password. Sign in again using your email code and retry.':'Password saved. You can now sign in with your email and password.';}catch{status.textContent='Unable to save password.';}finally{input.value='';}
+ try{const {error}=await db.auth.updateUser({password:input.value});status.textContent=error?'Unable to save password. Sign in again using your email code and retry.':'Password saved. You can now sign in with your username or email and password.';}catch{status.textContent='Unable to save password.';}finally{input.value='';}
 }
 async function signIn() {
   const email = document.getElementById("email").value.trim();
