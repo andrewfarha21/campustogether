@@ -575,7 +575,7 @@ async function refreshConnections(){
  const myConnections=document.getElementById('myConnections');
  const acceptedIds=[...new Set(requests.data.filter(q=>q.status==='accepted').map(q=>q.sender_id===uid?q.receiver_id:q.sender_id))];
  if(!acceptedIds.length)myConnections.textContent='No connections yet.';
- for(const id of acceptedIds){const peer=(peers.data||[]).find(p=>p.id===id);const el=card(myConnections,peer?.username||'Student');const campus=document.createElement('p');campus.textContent=universities.find(u=>u.id===peer?.university_id)?.name||'';el.append(campus);}
+ for(const id of acceptedIds){const peer=(peers.data||[]).find(p=>p.id===id);const el=card(myConnections,peer?.username||'Student');const campus=document.createElement('p');campus.textContent=universities.find(u=>u.id===peer?.university_id)?.name||'';el.append(campus);el.append(button('Remove connection',async()=>{if(!confirm('Remove this connection?'))return;const ids=requests.data.filter(q=>q.status==='accepted'&&(q.sender_id===id||q.receiver_id===id)).map(q=>q.id);const {data,error}=await db.from('connection_requests').delete().in('id',ids).eq('status','accepted').select('id');if(error||!data?.length)throw Error('Removal failed');}));}
  const search=document.getElementById('studentSearch').value.trim().toLowerCase();
  const matches=students.data.filter(p=>(p.username||'').toLowerCase().includes(search));
  if(!matches.length)directory.textContent='No students found.';
