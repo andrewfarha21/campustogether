@@ -235,10 +235,8 @@ db.auth.getSession().then(({ data }) => {
   data.forEach(room => {
     const button = document.createElement('button');
     button.textContent = room.name;
-    button.onclick = () => {
-  document.getElementById('roomsSection').style.display = 'none';
-document.getElementById('chatSection').style.display = 'block';
-document.getElementById('chatTitle').textContent = room.name;
+   button.onclick = () => {
+  openRoom(room);
 };
     list.appendChild(button);
   });
@@ -272,6 +270,92 @@ document.getElementById('chatTitle').textContent = room.name;
 document.getElementById('backButton').onclick = () => {
   document.getElementById('chatSection').style.display = 'none';
   document.getElementById('roomsSection').style.display = 'block';
+};
+</script>
+  <script>
+let currentRoomId = null;
+
+async function openRoom(room) {
+  currentRoomId = room.id;
+
+  document.getElementById('roomsSection').style.display = 'none';
+  document.getElementById('chatSection').style.display = 'block';
+  document.getElementById('chatTitle').textContent = room.name;
+  document.getElementById('messageInput').value = '';
+
+  await loadMessages();
+}
+
+async function loadMessages() {
+  const roomId = currentRoomId;
+  const list = document.getElementById('messagesList');
+  list.textContent = 'Loading messages...';
+
+  const { data, error } = await db
+    .from('messages')
+    .select('content,created_at')
+    .eq('room_id', roomId)
+    .order('created_at', { ascending: true });
+
+  if (roomId !== currentRoomId) return;
+
+  if (error) {
+    list.textContent = error.message;
+    return;
+  }
+
+  list.replaceChildren();
+
+  if (data.length === 0) {
+    list.textContent = 'No messages yet. Start the conversation!';
+  }
+
+  data.forEach(message => {
+    const item = document.createElement('p');
+    item.textContent = message.content;
+    list.appendChild(item);
+  });
+}
+</script>
+  <script>
+document.getElementById('sendButton').onclick = async () => {
+  const input = document.getElementById('messageInput');
+  const content = input.value.trim();
+  const roomId = currentRoomId;
+  const button = document.getElementById('sendButton');
+
+  if (!content || !roomId) return;
+
+  button.disabled = true;
+
+  try {
+    const { data, error: authError } = await db.auth.getUser();
+
+    if (authError || !data.user) {
+      alert('Please sign in first.');
+      return;
+    }
+
+    const { error } = await db
+      .from('messages')
+      .insert({
+        room_id: roomId,
+        user_id: data.user.id,
+        content: content
+      });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    if (currentRoomId === roomId) {
+      input.value = '';
+      await loadMessages();
+    }
+  } finally {
+    button.disabled = false;
+  }
 };
 </script>
 </body>
