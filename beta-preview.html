@@ -1,0 +1,577 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusTogether Beta</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f2f5f7;
+  color: #20383f;
+}
+header {
+  background: #20383f;
+  color: white;
+  padding: 35px 22px;
+}
+main {
+  max-width: 500px;
+  margin: auto;
+  padding: 20px;
+}
+.card {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+input, button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px;
+  margin: 8px 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+input {
+  border: 1px solid #aaa;
+}
+button {
+  background: #30635e;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+#status {
+  overflow-wrap: anywhere;
+}
+[hidden] { display:none !important; }
+#roomsSection, #chatSection { max-width: 700px; margin: 20px auto; padding: 24px; box-sizing:border-box; background:white; border-radius:16px; }
+textarea { width:100%; box-sizing:border-box; padding:12px; font:inherit; border:1px solid #aaa; border-radius:8px; resize:vertical; }
+button:disabled { opacity:.55; cursor:not-allowed; }
+#messagesList { max-height:55vh; overflow:auto; overflow-wrap:anywhere; }
+#messagesList p { white-space:pre-wrap; padding:12px; background:#f2f5f7; border-radius:8px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #b58b35; outline-offset:2px; }
+@media(max-width:740px) { #roomsSection,#chatSection { margin:12px; } }
+.reportButton { width:auto; padding:6px 10px; font-size:13px; background:#fff; color:#20383f; border:1px solid #aaa; } dialog { width:min(90%,420px); box-sizing:border-box; border:1px solid #aaa; border-radius:12px; } dialog select { width:100%; padding:12px; font:inherit; } dialog::backdrop { background:#0008; }
+
+/* CampusTogether brand refresh */
+:root { color-scheme:light; --teal:#115e59; --mint:#99d5ca; --cream:#f5f1e8; --ink:#183c39; }
+body { background:var(--cream); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.55; }
+header { background:var(--teal); padding:32px max(24px,calc((100% - 900px)/2)); }
+header h3 { display:flex; align-items:center; gap:12px; font-size:22px; margin:0 0 32px; letter-spacing:-.5px; }
+header h1 { font-size:clamp(32px,6vw,54px); line-height:1.12; letter-spacing:-1.5px; max-width:700px; margin:0 0 16px; }
+header p { max-width:650px; color:#e4f4ef; }
+header .beta-note { font-size:13px; border-top:1px solid #ffffff40; padding-top:14px; }
+main { max-width:700px; padding:24px 16px; }
+.card,#roomsSection,#chatSection { border:1px solid #d9e3df; box-shadow:0 5px 20px #183c3909; border-radius:20px; }
+h2 { letter-spacing:-.6px; margin-top:0; }
+button { background:var(--teal); font-weight:600; transition:background .15s; }
+button:hover:not(:disabled) { background:#0b4945; }
+input,textarea { border-color:#9aafaa; background:#fff; color:var(--ink); }
+#roomsList { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+#roomsList button { margin:0; min-height:64px; text-align:left; background:#e4f4ef; color:var(--teal); border:1px solid #b6d9d0; }
+#roomsList button:hover { background:#cce9e1; }
+#messagesList p { background:#edf6f3; }
+.message-byline { display:block; color:var(--teal); }
+#postByline label { display:flex; gap:8px; align-items:center; min-height:44px; }
+#postByline input { width:20px; height:20px; margin:0; accent-color:var(--teal); }
+#postByline p { margin:0 0 8px; font-size:14px; }
+.reportButton { color:var(--teal); background:white; }
+.reportButton:hover:not(:disabled) { background:#dceee8; }
+#backButton,#cancelReport { background:#e4f4ef; color:var(--teal); }
+#backButton:hover,#cancelReport:hover { background:#cce9e1; }
+#moderation { box-sizing:border-box; width:calc(100% - 32px); }
+#reportQueue article { border-top:1px solid #d9e3df; padding:16px 0; overflow-wrap:anywhere; }
+footer { text-align:center; padding:24px 16px; font-size:14px; }
+</style>
+</head>
+
+<body>
+
+<header>
+<h3><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#99d5ca"/><circle cx="13" cy="13" r="4" fill="#115e59"/><circle cx="27" cy="13" r="4" fill="#115e59"/><path d="M6 29v-3a7 7 0 0 1 14 0 7 7 0 0 1 14 0v3" fill="none" stroke="#115e59" stroke-width="3.5" stroke-linecap="round"/></svg>CampusTogether</h3>
+<h1>College is better together.</h1>
+<p>College can be hard. You don't have to do it alone. Find people who understand, right on your campus.</p>
+<p class="beta-note">Testing preview — features may fail. Not actively monitored. Use fictional test messages only.</p>
+</header>
+
+<main>
+
+<div class="card" id="login">
+<h2>Join your campus</h2>
+
+<p>Sign in using your university email.</p>
+
+<input id="email" type="email" placeholder="University email">
+
+<button onclick="signIn()">Send verification code</button>
+
+<p id="status"></p>
+</div>
+
+<div class="card" id="account" hidden>
+<h2 id="welcomeTitle">Welcome to CampusTogether</h2>
+
+<p id="userEmail"></p>
+
+<input id="username" placeholder="Choose a username">
+
+<button id="createProfileBtn" onclick="createProfile()">Create student profile</button>
+
+<p id="profileStatus"></p>
+
+<button onclick="signOut()">Sign out</button>
+</div>
+
+<div class="card">
+<h2>Community topics</h2>
+<p>Loneliness and friendship</p>
+<p>Academic stress</p>
+<p>Mental health and wellness</p>
+<p>Finding your community</p>
+<p>Sign in to explore discussion rooms.</p>
+</div>
+
+<div class="card">
+<h2>Need immediate support?</h2>
+<p>CampusTogether is peer support, not professional care or a crisis service. Messages are not private and may be read by other signed-in users. Avoid sharing identifying or sensitive information.</p><p>Be respectful. Do not harass, threaten, or share someone else’s personal information.</p>
+<p>Call or text 988 for crisis support. Call 911 for immediate danger.</p>
+</div>
+
+</main>
+
+<script>
+const db = supabase.createClient(
+  "https://xojvbsfbquxrkmvabnox.supabase.co",
+  "sb_publishable_Ccpf8PRPewEA923Q6zXxwg_k8jJ96HT"
+);
+
+async function signIn() {
+  const email = document.getElementById("email").value.trim();
+  const status = document.getElementById("status");
+
+if (!email.toLowerCase().endsWith(".edu") && !email.toLowerCase().endsWith("@gmail.com")) {
+    status.textContent = "Enter a university email address.";
+    return;
+  }
+
+  status.textContent = "Sending verification code...";
+
+  const { error } = await db.auth.signInWithOtp({
+    email: email
+  });
+
+  if (error) {
+    status.textContent = error.message;
+    return;
+  }
+
+  status.textContent = "Check your email for your verification code.";
+
+  const token = prompt("Enter your email verification code:");
+
+  if (!token) return;
+
+  const { error: verifyError } = await db.auth.verifyOtp({
+    email: email,
+    token: token.trim(),
+    type: "email"
+  });
+
+  status.textContent = verifyError
+    ? verifyError.message
+    : "Successfully signed in!";
+}
+
+async function createProfile() {
+  const username = document.getElementById("username").value.trim();
+  const status = document.getElementById("profileStatus");
+
+  if (!username) {
+    status.textContent = "Enter a username.";
+    return;
+  }
+
+  const { error } = await db.rpc("create_student_profile", {
+    chosen_username: username
+  });
+
+  status.textContent = error
+    ? error.message
+    : "Student profile created!";
+  if (!error) { await refreshConnections(); }
+}
+  async function showSession(session) {
+  document.getElementById("login").hidden = !!session;
+  document.getElementById("account").hidden = !session;
+
+  const title = document.getElementById("welcomeTitle");
+  const username = document.getElementById("username");
+  const button = document.getElementById("createProfileBtn");
+  const status = document.getElementById("profileStatus");
+
+  title.textContent = "Welcome to CampusTogether";
+  username.style.display = "none";
+  button.style.display = "none";
+  status.textContent = "";
+
+  if (!session) {
+    currentRoomId = null;
+    resetPostByline();
+    document.getElementById('reportDialog')?.close();
+    document.getElementById('roomsSection').style.display = 'none';
+    document.getElementById('chatSection').style.display = 'none';
+    document.getElementById('messagesList').replaceChildren();
+    document.getElementById('messageInput').value = '';
+    document.getElementById('userEmail').textContent = '';
+    return;
+  }
+  if (currentRoomId === null) await loadRooms();
+
+  document.getElementById("userEmail").textContent =
+    session.user.email;
+
+  const { data, error } = await db
+    .from("profiles")
+    .select("username")
+    .eq("id", session.user.id)
+    .maybeSingle();
+
+  if (error) {
+    status.textContent = error.message;
+    return;
+  }
+
+  if (data) {
+    title.textContent = "Welcome back, " + data.username;
+  } else {
+    username.style.display = "";
+    button.style.display = "";
+  }
+}
+
+
+
+async function signOut() {
+  await db.auth.signOut();
+}
+
+async function loadRooms() {
+  const { data, error } = await db
+    .from('rooms')
+    .select('id,name');
+
+  if (error) {
+    document.getElementById('roomsList').textContent = 'Unable to load rooms: ' + error.message;
+    document.getElementById('roomsSection').style.display = 'block';
+    return;
+  }
+
+  const list = document.getElementById('roomsList');
+  list.replaceChildren();
+
+  data.forEach(room => {
+    const button = document.createElement('button');
+    button.textContent = room.name;
+   button.onclick = () => {
+  openRoom(room);
+};
+    list.appendChild(button);
+  });
+  document.getElementById('roomsSection').style.display = 'block';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  db.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => showSession(session), 0);
+  });
+});
+</script>
+<div id="roomsSection" style="display:none;">
+  <h2>Discussion Rooms</h2>
+  <div id="roomsList"></div>
+</div>
+  <div id="chatSection" style="display:none; padding:20px;">
+  <h2 id="chatTitle"></h2>
+
+  <div id="messagesList" role="log" aria-label="Discussion messages" style="min-height:200px; padding:15px; background:white; border:1px solid #ccc; border-radius:10px;">
+  </div>
+
+  <label for="messageInput">Your message</label><textarea id="messageInput" placeholder="Write a message..." maxlength="1000"></textarea>
+
+  <div id="postByline" hidden>
+    <label><input id="showUsername" type="checkbox" aria-describedby="bylineHint"> Show my username on this post</label>
+    <p id="bylineHint">If you leave this off, your username won’t appear on the post. It can still be linked to your account.</p>
+  </div>
+  <button id="sendButton" type="button">Send</button>
+
+  <button id="backButton" type="button">Back to Rooms</button>
+</div>
+  <script>
+document.getElementById('backButton').onclick = () => {
+  currentRoomId = null;
+  resetPostByline();
+  document.getElementById('messagesList').replaceChildren();
+  document.getElementById('chatSection').style.display = 'none';
+  document.getElementById('roomsSection').style.display = 'block';
+};
+</script>
+  <script>
+let currentRoomId = null;
+
+function resetPostByline() {
+  document.getElementById('postByline').hidden = true;
+  document.getElementById('showUsername').checked = false;
+}
+
+async function openRoom(room) {
+  currentRoomId = room.id;
+  resetPostByline();
+
+  document.getElementById('roomsSection').style.display = 'none';
+  document.getElementById('chatSection').style.display = 'block';
+  document.getElementById('chatTitle').textContent = room.name;
+  document.getElementById('messageInput').value = '';
+
+  await loadMessages();
+}
+
+let messageRequest = 0;
+async function loadMessages(quiet = false) {
+  if (currentRoomId === null) return;
+  const request = ++messageRequest;
+  const roomId = currentRoomId;
+  const list = document.getElementById('messagesList');
+  if (!quiet) list.textContent = 'Loading messages...';
+
+  const fetchMessages = columns => db.from('messages').select(columns)
+    .eq('room_id', roomId).order('created_at', { ascending: false }).limit(100);
+
+  const baseColumns = 'id,content,created_at';
+  let result = await fetchMessages(baseColumns + ',author_username');
+  // The branch can still run against a database that has not enabled bylines.
+  const missingByline = ['42703', 'PGRST204'].includes(result.error?.code)
+    && result.error.message?.includes('author_username');
+  if (missingByline) result = await fetchMessages(baseColumns);
+  if (roomId !== currentRoomId || request !== messageRequest) return;
+
+  const { data, error } = result;
+  if (missingByline) resetPostByline();
+  else if (!error) document.getElementById('postByline').hidden = false;
+
+  if (error) {
+    list.textContent = error.message;
+    return;
+  }
+
+  list.replaceChildren();
+
+  if (data.length === 0) {
+    list.textContent = 'No messages yet. Start the conversation!';
+  }
+
+  data.reverse().forEach(message => {
+    const item = document.createElement('p');
+    if (typeof message.author_username === 'string' && message.author_username) {
+      const byline = document.createElement('strong');
+      byline.className = 'message-byline';
+      byline.textContent = message.author_username;
+      item.append(byline);
+    }
+    item.append(document.createTextNode(message.content));
+    const time = document.createElement('small');
+    time.textContent = new Date(message.created_at).toLocaleString();
+    item.append(document.createElement('br'), time);
+    const report = document.createElement('button');
+    report.type = 'button';
+    report.className = 'reportButton';
+    report.textContent = 'Report message';
+    report.onclick = () => openReport(message.id);
+    item.append(document.createElement('br'), report);
+    list.appendChild(item);
+  });
+}
+</script>
+  <script>
+document.getElementById('sendButton').onclick = async () => {
+  const input = document.getElementById('messageInput');
+  const content = input.value.trim();
+  const roomId = currentRoomId;
+  const button = document.getElementById('sendButton');
+
+  if (!content || !roomId) return;
+
+  const usernameOption = document.getElementById('showUsername');
+  const includeUsername = !document.getElementById('postByline').hidden && usernameOption.checked;
+  button.disabled = true;
+  usernameOption.disabled = true;
+
+  try {
+    const { data, error: authError } = await db.auth.getUser();
+
+    if (authError || !data.user) {
+      alert('Please sign in first.');
+      return;
+    }
+
+    const { error } = await db
+      .from('messages')
+      .insert({
+        room_id: roomId,
+        user_id: data.user.id,
+        content,
+        ...(includeUsername ? { author_username: '' } : {})
+      });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    if (currentRoomId === roomId) {
+      if (input.value.trim() === content) input.value = '';
+      usernameOption.checked = false;
+      await loadMessages();
+    }
+  } catch (error) {
+    alert('Unable to send message. Please try again.');
+  } finally {
+    button.disabled = false;
+    usernameOption.disabled = false;
+  }
+};
+</script>
+<script>
+setInterval(() => {
+  if (currentRoomId !== null && !document.hidden) loadMessages(true);
+}, 5000);
+</script>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+<h2 id="reportTitle">Report a message</h2>
+<p>Reports are intended for authorized moderators. This beta is not actively monitored. For immediate danger call 911; for crisis support call or text 988.</p>
+<label for="reportReason">Reason</label>
+<select id="reportReason"><option value="harassment">Harassment or bullying</option><option value="privacy">Personal information</option><option value="spam">Spam</option><option value="threat">Threat or safety concern</option><option value="other">Other</option></select>
+<p id="reportStatus" role="status"></p>
+<button id="submitReport" type="button">Submit report</button>
+<button id="cancelReport" type="button">Cancel</button>
+</dialog>
+<script>
+let reportedMessageId = null;
+const reportDialog = document.getElementById('reportDialog');
+function openReport(id) {
+  reportedMessageId = id;
+  document.getElementById('reportStatus').textContent = '';
+  document.getElementById('reportReason').selectedIndex = 0;
+  reportDialog.showModal();
+}
+document.getElementById('cancelReport').onclick = () => reportDialog.close();
+document.getElementById('submitReport').onclick = async () => {
+  const button = document.getElementById('submitReport');
+  const status = document.getElementById('reportStatus');
+  const id = reportedMessageId;
+  button.disabled = true;
+  try {
+    const { error } = await db.rpc('submit_message_report', { target_message: String(id), report_reason: document.getElementById('reportReason').value });
+    status.textContent = error ? 'Report could not be submitted. Please try again later.' : 'Report received. This is not an emergency service.';
+  } catch {
+    status.textContent = 'Report could not be submitted. Please try again later.';
+  } finally { button.disabled = false; }
+};
+</script>
+<section class="card" id="moderation" hidden style="max-width:650px;margin:20px auto">
+<h2>Moderator dashboard</h2><button id="refreshReports">Refresh reports</button><p id="modStatus" role="status"></p><div id="reportQueue"></div></section>
+<script>
+let modGeneration=0;
+async function refreshModerator(session) {
+ const generation=++modGeneration;
+ const panel=document.getElementById('moderation');
+ panel.hidden=true;
+ document.getElementById('reportQueue').replaceChildren();
+ if (!session) return;
+ const {data,error}=await db.rpc('beta_is_moderator');
+ if(generation!==modGeneration || error || data!==true) return;
+ panel.hidden=false;
+ await refreshReports();
+}
+async function refreshReports(){
+ const generation=modGeneration;
+ const queue=document.getElementById('reportQueue');
+ const status=document.getElementById('modStatus');
+ queue.replaceChildren();
+ status.textContent='Loading reports…';
+ const {data,error}=await db.rpc('beta_report_queue');
+ if(generation!==modGeneration) return;
+ if(error){status.textContent='Unable to load reports.';return;}
+ status.textContent=data.length ? 'Pending reports: '+data.length : 'No pending reports.';
+ for(const report of data){
+  const card=document.createElement('article');
+  const reason=document.createElement('h3');reason.textContent=report.reason;
+  const content=document.createElement('p');content.textContent=report.content??'Message unavailable';
+  card.append(reason,content);
+  for(const remove of [false,true]){
+   const button=document.createElement('button');
+   button.textContent=remove?'Remove message':'Resolve without removal';
+   button.onclick=async()=>{
+    if(!confirm(remove?'Permanently remove this message?':'Resolve this report?'))return;
+    button.disabled=true;
+    const {error}=await db.rpc('beta_resolve_report',{target_report:report.report_id,remove_message:remove});
+    if(generation!==modGeneration)return;
+    if(error){status.textContent='Action failed.';button.disabled=false;}else await refreshReports();
+   };
+   card.append(button);
+  }
+  queue.append(card);
+ }
+}
+document.getElementById('refreshReports').onclick=refreshReports;
+db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(session),0);});
+</script>
+<section class="card" id="studentConnections" hidden style="max-width:650px;margin:20px auto">
+<h2>Student connections</h2><p>Joining the directory uses your profile username, not your anonymous post identity.</p>
+<label for="studentSearch">Find students at your university</label><input id="studentSearch" type="search" maxlength="80" placeholder="Search usernames">
+<button id="refreshConnections" type="button">Search / refresh</button><p id="connectionStatus" role="status"></p>
+<h3>Incoming requests</h3><div id="incomingConnections"></div><h3>Students</h3><div id="studentDirectory"></div></section>
+<script>
+let connectionGeneration=0;
+async function refreshConnections(){
+ const generation=++connectionGeneration;
+ const panel=document.getElementById('studentConnections'), status=document.getElementById('connectionStatus'), incoming=document.getElementById('incomingConnections'), directory=document.getElementById('studentDirectory');
+ panel.hidden=true; incoming.replaceChildren();directory.replaceChildren();status.textContent='';
+ try {
+ const {data:auth,error:authError}=await db.auth.getUser();
+ if(generation!==connectionGeneration || authError || !auth.user)return;
+ const uid=auth.user.id;
+ const {data:me,error:meError}=await db.from('profiles').select('university_id').eq('id',uid).maybeSingle();
+ if(generation!==connectionGeneration || meError || !me || me.university_id==null)return;
+ panel.hidden=false;status.textContent='Loading…';
+ const [students,requests]=await Promise.all([
+ db.from('profiles').select('id,username,bio').eq('university_id',me.university_id).neq('id',uid).order('username').limit(100),
+ db.from('connection_requests').select('id,sender_id,receiver_id,status').or('sender_id.eq.'+uid+',receiver_id.eq.'+uid)
+ ]);
+ if(generation!==connectionGeneration)return;
+ if(students.error||requests.error)throw Error('Unable to load connections.');
+ const names=new Map(students.data.map(p=>[p.id,p.username]));
+ function button(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await action();if(generation===connectionGeneration)await refreshConnections();}catch{if(generation===connectionGeneration){status.textContent='Action failed. Refresh and try again.';b.disabled=false;}}};return b;}
+ function card(parent,name){const el=document.createElement('article'),title=document.createElement('h4');title.textContent=name;el.append(title);parent.append(el);return el;}
+ const pending=requests.data.filter(q=>q.receiver_id===uid&&q.status==='pending');
+ if(!pending.length)incoming.textContent='No pending requests.';
+ for(const q of pending){const el=card(incoming,names.get(q.sender_id)||'Student');for(const [label,value] of [['Accept','accepted'],['Decline','declined']])el.append(button(label,async()=>{const {data,error}=await db.from('connection_requests').update({status:value}).eq('id',q.id).eq('receiver_id',uid).eq('status','pending').select('id');if(error||!data?.length)throw Error('Update failed');}));}
+ const search=document.getElementById('studentSearch').value.trim().toLowerCase();
+ const matches=students.data.filter(p=>(p.username||'').toLowerCase().includes(search));
+ if(!matches.length)directory.textContent='No students found.';
+ for(const p of matches){const el=card(directory,p.username||'Student');const bio=document.createElement('p');bio.textContent=p.bio||'';el.append(bio);const related=requests.data.filter(q=>q.sender_id===p.id||q.receiver_id===p.id);const existing=related.find(q=>q.status==='accepted')||related.find(q=>q.status==='pending')||related[0];if(existing){const note=document.createElement('p');note.textContent=existing.status==='accepted'?'Connected':existing.status==='pending'?'Request pending':'Request declined';el.append(note);}else el.append(button('Connect',async()=>{const {error}=await db.from('connection_requests').insert({sender_id:uid,receiver_id:p.id,status:'pending'});if(error)throw error;}));}
+ status.textContent='';
+ }catch{if(generation===connectionGeneration)status.textContent='Unable to load connections. Please refresh.';}
+}
+document.getElementById('refreshConnections').onclick=refreshConnections;
+db.auth.onAuthStateChange((_event,session)=>{++connectionGeneration;document.getElementById('studentConnections').hidden=true;document.getElementById('incomingConnections').replaceChildren();document.getElementById('studentDirectory').replaceChildren();if(session)setTimeout(refreshConnections,0);});
+</script>
+<footer>CampusTogether · College is better together.</footer>
+</body>
+</html>
