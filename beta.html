@@ -51,16 +51,55 @@ button {
 #status {
   overflow-wrap: anywhere;
 }
+[hidden] { display:none !important; }
+#roomsSection, #chatSection { max-width: 700px; margin: 20px auto; padding: 24px; box-sizing:border-box; background:white; border-radius:16px; }
+textarea { width:100%; box-sizing:border-box; padding:12px; font:inherit; border:1px solid #aaa; border-radius:8px; resize:vertical; }
+button:disabled { opacity:.55; cursor:not-allowed; }
+#messagesList { max-height:55vh; overflow:auto; overflow-wrap:anywhere; }
+#messagesList p { white-space:pre-wrap; padding:12px; background:#f2f5f7; border-radius:8px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #b58b35; outline-offset:2px; }
+@media(max-width:740px) { #roomsSection,#chatSection { margin:12px; } }
+.reportButton { width:auto; padding:6px 10px; font-size:13px; background:#fff; color:#20383f; border:1px solid #aaa; } dialog { width:min(90%,420px); box-sizing:border-box; border:1px solid #aaa; border-radius:12px; } dialog select { width:100%; padding:12px; font:inherit; } dialog::backdrop { background:#0008; }
+
+/* CampusTogether brand refresh */
+:root { color-scheme:light; --teal:#115e59; --mint:#99d5ca; --cream:#f5f1e8; --ink:#183c39; }
+body { background:var(--cream); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.55; }
+header { background:var(--teal); padding:32px max(24px,calc((100% - 900px)/2)); }
+header h3 { display:flex; align-items:center; gap:12px; font-size:22px; margin:0 0 32px; letter-spacing:-.5px; }
+header h1 { font-size:clamp(32px,6vw,54px); line-height:1.12; letter-spacing:-1.5px; max-width:700px; margin:0 0 16px; }
+header p { max-width:650px; color:#e4f4ef; }
+header .beta-note { font-size:13px; border-top:1px solid #ffffff40; padding-top:14px; }
+main { max-width:700px; padding:24px 16px; }
+.card,#roomsSection,#chatSection { border:1px solid #d9e3df; box-shadow:0 5px 20px #183c3909; border-radius:20px; }
+h2 { letter-spacing:-.6px; margin-top:0; }
+button { background:var(--teal); font-weight:600; transition:background .15s; }
+button:hover:not(:disabled) { background:#0b4945; }
+input,textarea { border-color:#9aafaa; background:#fff; color:var(--ink); }
+#roomsList { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+#roomsList button { margin:0; min-height:64px; text-align:left; background:#e4f4ef; color:var(--teal); border:1px solid #b6d9d0; }
+#roomsList button:hover { background:#cce9e1; }
+#messagesList p { background:#edf6f3; }
+.message-byline { display:block; color:var(--teal); }
+#postByline label { display:flex; gap:8px; align-items:center; min-height:44px; }
+#postByline input { width:20px; height:20px; margin:0; accent-color:var(--teal); }
+#postByline p { margin:0 0 8px; font-size:14px; }
+.reportButton { color:var(--teal); background:white; }
+.reportButton:hover:not(:disabled) { background:#dceee8; }
+#backButton,#cancelReport { background:#e4f4ef; color:var(--teal); }
+#backButton:hover,#cancelReport:hover { background:#cce9e1; }
+#moderation { box-sizing:border-box; width:calc(100% - 32px); }
+#reportQueue article { border-top:1px solid #d9e3df; padding:16px 0; overflow-wrap:anywhere; }
+footer { text-align:center; padding:24px 16px; font-size:14px; }
 </style>
 </head>
 
 <body>
 
 <header>
-<h3>CampusTogether</h3>
-<h1>College is hard. You don't have to do it alone.</h1>
-<p>Find people who understand, right on your campus.</p>
-<p>Private testing beta — no live community or monitoring.</p>
+<h3><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#99d5ca"/><circle cx="13" cy="13" r="4" fill="#115e59"/><circle cx="27" cy="13" r="4" fill="#115e59"/><path d="M6 29v-3a7 7 0 0 1 14 0 7 7 0 0 1 14 0v3" fill="none" stroke="#115e59" stroke-width="3.5" stroke-linecap="round"/></svg>CampusTogether</h3>
+<h1>College is better together.</h1>
+<p>College can be hard. You don't have to do it alone. Find people who understand, right on your campus.</p>
+<p class="beta-note">Private testing beta — no live community or monitoring.</p>
 </header>
 
 <main>
@@ -72,7 +111,7 @@ button {
 
 <input id="email" type="email" placeholder="University email">
 
-<button onclick="signIn()">Send login link</button>
+<button onclick="signIn()">Send verification code</button>
 
 <p id="status"></p>
 </div>
@@ -97,12 +136,12 @@ button {
 <p>Academic stress</p>
 <p>Mental health and wellness</p>
 <p>Finding your community</p>
-<p>Discussion rooms coming soon.</p>
+<p>Sign in to explore discussion rooms.</p>
 </div>
 
 <div class="card">
 <h2>Need immediate support?</h2>
-<p>CampusTogether is not a crisis service.</p>
+<p>CampusTogether is peer support, not professional care or a crisis service. Messages are not private and may be read by other signed-in users. Avoid sharing identifying or sensitive information.</p><p>Be respectful. Do not harass, threaten, or share someone else’s personal information.</p>
 <p>Call or text 988 for crisis support. Call 911 for immediate danger.</p>
 </div>
 
@@ -182,7 +221,18 @@ async function createProfile() {
   button.style.display = "none";
   status.textContent = "";
 
-  if (!session) return;
+  if (!session) {
+    currentRoomId = null;
+    resetPostByline();
+    document.getElementById('reportDialog')?.close();
+    document.getElementById('roomsSection').style.display = 'none';
+    document.getElementById('chatSection').style.display = 'none';
+    document.getElementById('messagesList').replaceChildren();
+    document.getElementById('messageInput').value = '';
+    document.getElementById('userEmail').textContent = '';
+    return;
+  }
+  if (currentRoomId === null) await loadRooms();
 
   document.getElementById("userEmail").textContent =
     session.user.email;
@@ -212,20 +262,14 @@ async function signOut() {
   await db.auth.signOut();
 }
 
-db.auth.onAuthStateChange((event, session) => {
-  setTimeout(() => showSession(session), 0);
-});
-
-db.auth.getSession().then(({ data }) => {
-  showSession(data.session);
-});
-  async function loadRooms() {
+async function loadRooms() {
   const { data, error } = await db
     .from('rooms')
     .select('id,name');
 
   if (error) {
-    console.log(error.message);
+    document.getElementById('roomsList').textContent = 'Unable to load rooms: ' + error.message;
+    document.getElementById('roomsSection').style.display = 'block';
     return;
   }
 
@@ -242,12 +286,10 @@ db.auth.getSession().then(({ data }) => {
   });
   document.getElementById('roomsSection').style.display = 'block';
 }
-  document.addEventListener('DOMContentLoaded', async () => {
-  const { data } = await db.auth.getSession();
-
-  if (data.session) {
-    await loadRooms();
-  }
+document.addEventListener('DOMContentLoaded', () => {
+  db.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => showSession(session), 0);
+  });
 });
 </script>
 <div id="roomsSection" style="display:none;">
@@ -257,17 +299,24 @@ db.auth.getSession().then(({ data }) => {
   <div id="chatSection" style="display:none; padding:20px;">
   <h2 id="chatTitle"></h2>
 
-  <div id="messagesList" style="min-height:200px; padding:15px; background:white; border:1px solid #ccc; border-radius:10px;">
+  <div id="messagesList" role="log" aria-label="Discussion messages" style="min-height:200px; padding:15px; background:white; border:1px solid #ccc; border-radius:10px;">
   </div>
 
-  <textarea id="messageInput" placeholder="Write a message..." maxlength="1000"></textarea>
+  <label for="messageInput">Your message</label><textarea id="messageInput" placeholder="Write a message..." maxlength="1000"></textarea>
 
+  <div id="postByline" hidden>
+    <label><input id="showUsername" type="checkbox" aria-describedby="bylineHint"> Show my username on this post</label>
+    <p id="bylineHint">If you leave this off, your username won’t appear on the post. It can still be linked to your account.</p>
+  </div>
   <button id="sendButton" type="button">Send</button>
 
   <button id="backButton" type="button">Back to Rooms</button>
 </div>
   <script>
 document.getElementById('backButton').onclick = () => {
+  currentRoomId = null;
+  resetPostByline();
+  document.getElementById('messagesList').replaceChildren();
   document.getElementById('chatSection').style.display = 'none';
   document.getElementById('roomsSection').style.display = 'block';
 };
@@ -275,8 +324,14 @@ document.getElementById('backButton').onclick = () => {
   <script>
 let currentRoomId = null;
 
+function resetPostByline() {
+  document.getElementById('postByline').hidden = true;
+  document.getElementById('showUsername').checked = false;
+}
+
 async function openRoom(room) {
   currentRoomId = room.id;
+  resetPostByline();
 
   document.getElementById('roomsSection').style.display = 'none';
   document.getElementById('chatSection').style.display = 'block';
@@ -286,18 +341,28 @@ async function openRoom(room) {
   await loadMessages();
 }
 
-async function loadMessages() {
+let messageRequest = 0;
+async function loadMessages(quiet = false) {
+  if (currentRoomId === null) return;
+  const request = ++messageRequest;
   const roomId = currentRoomId;
   const list = document.getElementById('messagesList');
-  list.textContent = 'Loading messages...';
+  if (!quiet) list.textContent = 'Loading messages...';
 
-  const { data, error } = await db
-    .from('messages')
-    .select('content,created_at')
-    .eq('room_id', roomId)
-    .order('created_at', { ascending: true });
+  const fetchMessages = columns => db.from('messages').select(columns)
+    .eq('room_id', roomId).order('created_at', { ascending: false }).limit(100);
 
-  if (roomId !== currentRoomId) return;
+  const baseColumns = 'id,content,created_at';
+  let result = await fetchMessages(baseColumns + ',author_username');
+  // The branch can still run against a database that has not enabled bylines.
+  const missingByline = ['42703', 'PGRST204'].includes(result.error?.code)
+    && result.error.message?.includes('author_username');
+  if (missingByline) result = await fetchMessages(baseColumns);
+  if (roomId !== currentRoomId || request !== messageRequest) return;
+
+  const { data, error } = result;
+  if (missingByline) resetPostByline();
+  else if (!error) document.getElementById('postByline').hidden = false;
 
   if (error) {
     list.textContent = error.message;
@@ -310,9 +375,24 @@ async function loadMessages() {
     list.textContent = 'No messages yet. Start the conversation!';
   }
 
-  data.forEach(message => {
+  data.reverse().forEach(message => {
     const item = document.createElement('p');
-    item.textContent = message.content;
+    if (typeof message.author_username === 'string' && message.author_username) {
+      const byline = document.createElement('strong');
+      byline.className = 'message-byline';
+      byline.textContent = message.author_username;
+      item.append(byline);
+    }
+    item.append(document.createTextNode(message.content));
+    const time = document.createElement('small');
+    time.textContent = new Date(message.created_at).toLocaleString();
+    item.append(document.createElement('br'), time);
+    const report = document.createElement('button');
+    report.type = 'button';
+    report.className = 'reportButton';
+    report.textContent = 'Report message';
+    report.onclick = () => openReport(message.id);
+    item.append(document.createElement('br'), report);
     list.appendChild(item);
   });
 }
@@ -326,7 +406,10 @@ document.getElementById('sendButton').onclick = async () => {
 
   if (!content || !roomId) return;
 
+  const usernameOption = document.getElementById('showUsername');
+  const includeUsername = !document.getElementById('postByline').hidden && usernameOption.checked;
   button.disabled = true;
+  usernameOption.disabled = true;
 
   try {
     const { data, error: authError } = await db.auth.getUser();
@@ -341,7 +424,8 @@ document.getElementById('sendButton').onclick = async () => {
       .insert({
         room_id: roomId,
         user_id: data.user.id,
-        content: content
+        content,
+        ...(includeUsername ? { author_username: '' } : {})
       });
 
     if (error) {
@@ -350,13 +434,103 @@ document.getElementById('sendButton').onclick = async () => {
     }
 
     if (currentRoomId === roomId) {
-      input.value = '';
+      if (input.value.trim() === content) input.value = '';
+      usernameOption.checked = false;
       await loadMessages();
     }
+  } catch (error) {
+    alert('Unable to send message. Please try again.');
   } finally {
     button.disabled = false;
+    usernameOption.disabled = false;
   }
 };
 </script>
+<script>
+setInterval(() => {
+  if (currentRoomId !== null && !document.hidden) loadMessages(true);
+}, 5000);
+</script>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+<h2 id="reportTitle">Report a message</h2>
+<p>Reports are intended for authorized moderators. This beta is not actively monitored. For immediate danger call 911; for crisis support call or text 988.</p>
+<label for="reportReason">Reason</label>
+<select id="reportReason"><option value="harassment">Harassment or bullying</option><option value="privacy">Personal information</option><option value="spam">Spam</option><option value="threat">Threat or safety concern</option><option value="other">Other</option></select>
+<p id="reportStatus" role="status"></p>
+<button id="submitReport" type="button">Submit report</button>
+<button id="cancelReport" type="button">Cancel</button>
+</dialog>
+<script>
+let reportedMessageId = null;
+const reportDialog = document.getElementById('reportDialog');
+function openReport(id) {
+  reportedMessageId = id;
+  document.getElementById('reportStatus').textContent = '';
+  document.getElementById('reportReason').selectedIndex = 0;
+  reportDialog.showModal();
+}
+document.getElementById('cancelReport').onclick = () => reportDialog.close();
+document.getElementById('submitReport').onclick = async () => {
+  const button = document.getElementById('submitReport');
+  const status = document.getElementById('reportStatus');
+  const id = reportedMessageId;
+  button.disabled = true;
+  try {
+    const { error } = await db.rpc('submit_message_report', { target_message: String(id), report_reason: document.getElementById('reportReason').value });
+    status.textContent = error ? 'Report could not be submitted. Please try again later.' : 'Report received. This is not an emergency service.';
+  } catch {
+    status.textContent = 'Report could not be submitted. Please try again later.';
+  } finally { button.disabled = false; }
+};
+</script>
+<section class="card" id="moderation" hidden style="max-width:650px;margin:20px auto">
+<h2>Moderator dashboard</h2><button id="refreshReports">Refresh reports</button><p id="modStatus" role="status"></p><div id="reportQueue"></div></section>
+<script>
+let modGeneration=0;
+async function refreshModerator(session) {
+ const generation=++modGeneration;
+ const panel=document.getElementById('moderation');
+ panel.hidden=true;
+ document.getElementById('reportQueue').replaceChildren();
+ if (!session) return;
+ const {data,error}=await db.rpc('beta_is_moderator');
+ if(generation!==modGeneration || error || data!==true) return;
+ panel.hidden=false;
+ await refreshReports();
+}
+async function refreshReports(){
+ const generation=modGeneration;
+ const queue=document.getElementById('reportQueue');
+ const status=document.getElementById('modStatus');
+ queue.replaceChildren();
+ status.textContent='Loading reports…';
+ const {data,error}=await db.rpc('beta_report_queue');
+ if(generation!==modGeneration) return;
+ if(error){status.textContent='Unable to load reports.';return;}
+ status.textContent=data.length ? 'Pending reports: '+data.length : 'No pending reports.';
+ for(const report of data){
+  const card=document.createElement('article');
+  const reason=document.createElement('h3');reason.textContent=report.reason;
+  const content=document.createElement('p');content.textContent=report.content??'Message unavailable';
+  card.append(reason,content);
+  for(const remove of [false,true]){
+   const button=document.createElement('button');
+   button.textContent=remove?'Remove message':'Resolve without removal';
+   button.onclick=async()=>{
+    if(!confirm(remove?'Permanently remove this message?':'Resolve this report?'))return;
+    button.disabled=true;
+    const {error}=await db.rpc('beta_resolve_report',{target_report:report.report_id,remove_message:remove});
+    if(generation!==modGeneration)return;
+    if(error){status.textContent='Action failed.';button.disabled=false;}else await refreshReports();
+   };
+   card.append(button);
+  }
+  queue.append(card);
+ }
+}
+document.getElementById('refreshReports').onclick=refreshReports;
+db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(session),0);});
+</script>
+<footer>CampusTogether · College is better together.</footer>
 </body>
 </html>
