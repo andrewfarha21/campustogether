@@ -60,16 +60,42 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #b58b35; outline-offset:2px; }
 @media(max-width:740px) { #roomsSection,#chatSection { margin:12px; } }
 .reportButton { width:auto; padding:6px 10px; font-size:13px; background:#fff; color:#20383f; border:1px solid #aaa; } dialog { width:min(90%,420px); box-sizing:border-box; border:1px solid #aaa; border-radius:12px; } dialog select { width:100%; padding:12px; font:inherit; } dialog::backdrop { background:#0008; }
+
+/* CampusTogether brand refresh */
+:root { color-scheme:light; --teal:#115e59; --mint:#99d5ca; --cream:#f5f1e8; --ink:#183c39; }
+body { background:var(--cream); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.55; }
+header { background:var(--teal); padding:32px max(24px,calc((100% - 900px)/2)); }
+header h3 { display:flex; align-items:center; gap:12px; font-size:22px; margin:0 0 32px; letter-spacing:-.5px; }
+header h1 { font-size:clamp(32px,6vw,54px); line-height:1.12; letter-spacing:-1.5px; max-width:700px; margin:0 0 16px; }
+header p { max-width:650px; color:#e4f4ef; }
+header .beta-note { font-size:13px; border-top:1px solid #ffffff40; padding-top:14px; }
+main { max-width:700px; padding:24px 16px; }
+.card,#roomsSection,#chatSection { border:1px solid #d9e3df; box-shadow:0 5px 20px #183c3909; border-radius:20px; }
+h2 { letter-spacing:-.6px; margin-top:0; }
+button { background:var(--teal); font-weight:600; transition:background .15s; }
+button:hover:not(:disabled) { background:#0b4945; }
+input,textarea { border-color:#9aafaa; background:#fff; color:var(--ink); }
+#roomsList { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+#roomsList button { margin:0; min-height:64px; text-align:left; background:#e4f4ef; color:var(--teal); border:1px solid #b6d9d0; }
+#roomsList button:hover { background:#cce9e1; }
+#messagesList p { background:#edf6f3; }
+.reportButton { color:var(--teal); background:white; }
+.reportButton:hover:not(:disabled) { background:#dceee8; }
+#backButton,#cancelReport { background:#e4f4ef; color:var(--teal); }
+#backButton:hover,#cancelReport:hover { background:#cce9e1; }
+#moderation { box-sizing:border-box; width:calc(100% - 32px); }
+#reportQueue article { border-top:1px solid #d9e3df; padding:16px 0; overflow-wrap:anywhere; }
+footer { text-align:center; padding:24px 16px; font-size:14px; }
 </style>
 </head>
 
 <body>
 
 <header>
-<h3>CampusTogether</h3>
-<h1>College is hard. You don't have to do it alone.</h1>
-<p>Find people who understand, right on your campus.</p>
-<p>Private testing beta — no live community or monitoring.</p>
+<h3><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#99d5ca"/><circle cx="13" cy="13" r="4" fill="#115e59"/><circle cx="27" cy="13" r="4" fill="#115e59"/><path d="M6 29v-3a7 7 0 0 1 14 0 7 7 0 0 1 14 0v3" fill="none" stroke="#115e59" stroke-width="3.5" stroke-linecap="round"/></svg>CampusTogether</h3>
+<h1>College is better together.</h1>
+<p>College can be hard. You don't have to do it alone. Find people who understand, right on your campus.</p>
+<p class="beta-note">Private testing beta — no live community or monitoring.</p>
 </header>
 
 <main>
@@ -479,5 +505,6 @@ async function refreshReports(){
 document.getElementById('refreshReports').onclick=refreshReports;
 db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(session),0);});
 </script>
+<footer>CampusTogether · College is better together.</footer>
 </body>
 </html>
