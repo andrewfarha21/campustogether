@@ -431,5 +431,53 @@ document.getElementById('submitReport').onclick = async () => {
   } finally { button.disabled = false; }
 };
 </script>
+<section class="card" id="moderation" hidden style="max-width:650px;margin:20px auto">
+<h2>Moderator dashboard</h2><button id="refreshReports">Refresh reports</button><p id="modStatus" role="status"></p><div id="reportQueue"></div></section>
+<script>
+let modGeneration=0;
+async function refreshModerator(session) {
+ const generation=++modGeneration;
+ const panel=document.getElementById('moderation');
+ panel.hidden=true;
+ document.getElementById('reportQueue').replaceChildren();
+ if (!session) return;
+ const {data,error}=await db.rpc('beta_is_moderator');
+ if(generation!==modGeneration || error || data!==true) return;
+ panel.hidden=false;
+ await refreshReports();
+}
+async function refreshReports(){
+ const generation=modGeneration;
+ const queue=document.getElementById('reportQueue');
+ const status=document.getElementById('modStatus');
+ queue.replaceChildren();
+ status.textContent='Loading reports…';
+ const {data,error}=await db.rpc('beta_report_queue');
+ if(generation!==modGeneration) return;
+ if(error){status.textContent='Unable to load reports.';return;}
+ status.textContent=data.length ? 'Pending reports: '+data.length : 'No pending reports.';
+ for(const report of data){
+  const card=document.createElement('article');
+  const reason=document.createElement('h3');reason.textContent=report.reason;
+  const content=document.createElement('p');content.textContent=report.content??'Message unavailable';
+  card.append(reason,content);
+  for(const remove of [false,true]){
+   const button=document.createElement('button');
+   button.textContent=remove?'Remove message':'Resolve without removal';
+   button.onclick=async()=>{
+    if(!confirm(remove?'Permanently remove this message?':'Resolve this report?'))return;
+    button.disabled=true;
+    const {error}=await db.rpc('beta_resolve_report',{target_report:report.report_id,remove_message:remove});
+    if(generation!==modGeneration)return;
+    if(error){status.textContent='Action failed.';button.disabled=false;}else await refreshReports();
+   };
+   card.append(button);
+  }
+  queue.append(card);
+ }
+}
+document.getElementById('refreshReports').onclick=refreshReports;
+db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(session),0);});
+</script>
 </body>
 </html>
