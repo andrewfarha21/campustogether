@@ -235,6 +235,9 @@ db.auth.getSession().then(({ data }) => {
   data.forEach(room => {
     const button = document.createElement('button');
     button.textContent = room.name;
+    button.onclick = () => {
+  alert("You entered " + room.name);
+};
     list.appendChild(button);
   });
   document.getElementById('roomsSection').style.display = 'block';
