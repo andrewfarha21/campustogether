@@ -79,6 +79,10 @@ input,textarea { border-color:#9aafaa; background:#fff; color:var(--ink); }
 #roomsList button { margin:0; min-height:64px; text-align:left; background:#e4f4ef; color:var(--teal); border:1px solid #b6d9d0; }
 #roomsList button:hover { background:#cce9e1; }
 #messagesList p { background:#edf6f3; }
+.message-byline { display:block; color:var(--teal); }
+#postByline label { display:flex; gap:8px; align-items:center; min-height:44px; }
+#postByline input { width:20px; height:20px; margin:0; accent-color:var(--teal); }
+#postByline p { margin:0 0 8px; font-size:14px; }
 .reportButton { color:var(--teal); background:white; }
 .reportButton:hover:not(:disabled) { background:#dceee8; }
 #backButton,#cancelReport { background:#e4f4ef; color:var(--teal); }
@@ -219,6 +223,7 @@ async function createProfile() {
 
   if (!session) {
     currentRoomId = null;
+    resetPostByline();
     document.getElementById('reportDialog')?.close();
     document.getElementById('roomsSection').style.display = 'none';
     document.getElementById('chatSection').style.display = 'none';
@@ -257,14 +262,7 @@ async function signOut() {
   await db.auth.signOut();
 }
 
-db.auth.onAuthStateChange((event, session) => {
-  setTimeout(() => showSession(session), 0);
-});
-
-db.auth.getSession().then(({ data }) => {
-  showSession(data.session);
-});
-  async function loadRooms() {
+async function loadRooms() {
   const { data, error } = await db
     .from('rooms')
     .select('id,name');
@@ -288,12 +286,10 @@ db.auth.getSession().then(({ data }) => {
   });
   document.getElementById('roomsSection').style.display = 'block';
 }
-  document.addEventListener('DOMContentLoaded', async () => {
-  const { data } = await db.auth.getSession();
-
-  if (data.session) {
-    await loadRooms();
-  }
+document.addEventListener('DOMContentLoaded', () => {
+  db.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => showSession(session), 0);
+  });
 });
 </script>
 <div id="roomsSection" style="display:none;">
@@ -308,6 +304,10 @@ db.auth.getSession().then(({ data }) => {
 
   <label for="messageInput">Your message</label><textarea id="messageInput" placeholder="Write a message..." maxlength="1000"></textarea>
 
+  <div id="postByline" hidden>
+    <label><input id="showUsername" type="checkbox" aria-describedby="bylineHint"> Show my username on this post</label>
+    <p id="bylineHint">If you leave this off, your username won’t appear on the post. It can still be linked to your account.</p>
+  </div>
   <button id="sendButton" type="button">Send</button>
 
   <button id="backButton" type="button">Back to Rooms</button>
@@ -315,6 +315,7 @@ db.auth.getSession().then(({ data }) => {
   <script>
 document.getElementById('backButton').onclick = () => {
   currentRoomId = null;
+  resetPostByline();
   document.getElementById('messagesList').replaceChildren();
   document.getElementById('chatSection').style.display = 'none';
   document.getElementById('roomsSection').style.display = 'block';
@@ -323,8 +324,14 @@ document.getElementById('backButton').onclick = () => {
   <script>
 let currentRoomId = null;
 
+function resetPostByline() {
+  document.getElementById('postByline').hidden = true;
+  document.getElementById('showUsername').checked = false;
+}
+
 async function openRoom(room) {
   currentRoomId = room.id;
+  resetPostByline();
 
   document.getElementById('roomsSection').style.display = 'none';
   document.getElementById('chatSection').style.display = 'block';
@@ -342,13 +349,20 @@ async function loadMessages(quiet = false) {
   const list = document.getElementById('messagesList');
   if (!quiet) list.textContent = 'Loading messages...';
 
-  const { data, error } = await db
-    .from('messages')
-    .select('id,content,created_at')
-    .eq('room_id', roomId)
-    .order('created_at', { ascending: false }).limit(100);
+  const fetchMessages = columns => db.from('messages').select(columns)
+    .eq('room_id', roomId).order('created_at', { ascending: false }).limit(100);
 
+  const baseColumns = 'id,content,created_at';
+  let result = await fetchMessages(baseColumns + ',author_username');
+  // The branch can still run against a database that has not enabled bylines.
+  const missingByline = ['42703', 'PGRST204'].includes(result.error?.code)
+    && result.error.message?.includes('author_username');
+  if (missingByline) result = await fetchMessages(baseColumns);
   if (roomId !== currentRoomId || request !== messageRequest) return;
+
+  const { data, error } = result;
+  if (missingByline) resetPostByline();
+  else if (!error) document.getElementById('postByline').hidden = false;
 
   if (error) {
     list.textContent = error.message;
@@ -363,7 +377,13 @@ async function loadMessages(quiet = false) {
 
   data.reverse().forEach(message => {
     const item = document.createElement('p');
-    item.textContent = message.content;
+    if (typeof message.author_username === 'string' && message.author_username) {
+      const byline = document.createElement('strong');
+      byline.className = 'message-byline';
+      byline.textContent = message.author_username;
+      item.append(byline);
+    }
+    item.append(document.createTextNode(message.content));
     const time = document.createElement('small');
     time.textContent = new Date(message.created_at).toLocaleString();
     item.append(document.createElement('br'), time);
@@ -386,7 +406,10 @@ document.getElementById('sendButton').onclick = async () => {
 
   if (!content || !roomId) return;
 
+  const usernameOption = document.getElementById('showUsername');
+  const includeUsername = !document.getElementById('postByline').hidden && usernameOption.checked;
   button.disabled = true;
+  usernameOption.disabled = true;
 
   try {
     const { data, error: authError } = await db.auth.getUser();
@@ -401,7 +424,8 @@ document.getElementById('sendButton').onclick = async () => {
       .insert({
         room_id: roomId,
         user_id: data.user.id,
-        content: content
+        content,
+        ...(includeUsername ? { author_username: '' } : {})
       });
 
     if (error) {
@@ -411,12 +435,14 @@ document.getElementById('sendButton').onclick = async () => {
 
     if (currentRoomId === roomId) {
       if (input.value.trim() === content) input.value = '';
+      usernameOption.checked = false;
       await loadMessages();
     }
   } catch (error) {
     alert('Unable to send message. Please try again.');
   } finally {
     button.disabled = false;
+    usernameOption.disabled = false;
   }
 };
 </script>
