@@ -236,7 +236,9 @@ db.auth.getSession().then(({ data }) => {
     const button = document.createElement('button');
     button.textContent = room.name;
     button.onclick = () => {
-  alert("You entered " + room.name);
+  document.getElementById('roomsSection').style.display = 'none';
+document.getElementById('chatSection').style.display = 'block';
+document.getElementById('chatTitle').textContent = room.name;
 };
     list.appendChild(button);
   });
@@ -254,5 +256,23 @@ db.auth.getSession().then(({ data }) => {
   <h2>Discussion Rooms</h2>
   <div id="roomsList"></div>
 </div>
+  <div id="chatSection" style="display:none; padding:20px;">
+  <h2 id="chatTitle"></h2>
+
+  <div id="messagesList" style="min-height:200px; padding:15px; background:white; border:1px solid #ccc; border-radius:10px;">
+  </div>
+
+  <textarea id="messageInput" placeholder="Write a message..." maxlength="1000"></textarea>
+
+  <button id="sendButton" type="button">Send</button>
+
+  <button id="backButton" type="button">Back to Rooms</button>
+</div>
+  <script>
+document.getElementById('backButton').onclick = () => {
+  document.getElementById('chatSection').style.display = 'none';
+  document.getElementById('roomsSection').style.display = 'block';
+};
+</script>
 </body>
 </html>
