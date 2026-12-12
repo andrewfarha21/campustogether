@@ -59,6 +59,7 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 #messagesList p { white-space:pre-wrap; padding:12px; background:#f2f5f7; border-radius:8px; }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #b58b35; outline-offset:2px; }
 @media(max-width:740px) { #roomsSection,#chatSection { margin:12px; } }
+.reportButton { width:auto; padding:6px 10px; font-size:13px; background:#fff; color:#20383f; border:1px solid #aaa; } dialog { width:min(90%,420px); box-sizing:border-box; border:1px solid #aaa; border-radius:12px; } dialog select { width:100%; padding:12px; font:inherit; } dialog::backdrop { background:#0008; }
 </style>
 </head>
 
@@ -192,6 +193,7 @@ async function createProfile() {
 
   if (!session) {
     currentRoomId = null;
+    document.getElementById('reportDialog')?.close();
     document.getElementById('roomsSection').style.display = 'none';
     document.getElementById('chatSection').style.display = 'none';
     document.getElementById('messagesList').replaceChildren();
@@ -316,7 +318,7 @@ async function loadMessages(quiet = false) {
 
   const { data, error } = await db
     .from('messages')
-    .select('content,created_at')
+    .select('id,content,created_at')
     .eq('room_id', roomId)
     .order('created_at', { ascending: false }).limit(100);
 
@@ -339,6 +341,12 @@ async function loadMessages(quiet = false) {
     const time = document.createElement('small');
     time.textContent = new Date(message.created_at).toLocaleString();
     item.append(document.createElement('br'), time);
+    const report = document.createElement('button');
+    report.type = 'button';
+    report.className = 'reportButton';
+    report.textContent = 'Report message';
+    report.onclick = () => openReport(message.id);
+    item.append(document.createElement('br'), report);
     list.appendChild(item);
   });
 }
@@ -390,6 +398,38 @@ document.getElementById('sendButton').onclick = async () => {
 setInterval(() => {
   if (currentRoomId !== null && !document.hidden) loadMessages(true);
 }, 5000);
+</script>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+<h2 id="reportTitle">Report a message</h2>
+<p>Reports are intended for authorized moderators. This beta is not actively monitored. For immediate danger call 911; for crisis support call or text 988.</p>
+<label for="reportReason">Reason</label>
+<select id="reportReason"><option value="harassment">Harassment or bullying</option><option value="privacy">Personal information</option><option value="spam">Spam</option><option value="threat">Threat or safety concern</option><option value="other">Other</option></select>
+<p id="reportStatus" role="status"></p>
+<button id="submitReport" type="button">Submit report</button>
+<button id="cancelReport" type="button">Cancel</button>
+</dialog>
+<script>
+let reportedMessageId = null;
+const reportDialog = document.getElementById('reportDialog');
+function openReport(id) {
+  reportedMessageId = id;
+  document.getElementById('reportStatus').textContent = '';
+  document.getElementById('reportReason').selectedIndex = 0;
+  reportDialog.showModal();
+}
+document.getElementById('cancelReport').onclick = () => reportDialog.close();
+document.getElementById('submitReport').onclick = async () => {
+  const button = document.getElementById('submitReport');
+  const status = document.getElementById('reportStatus');
+  const id = reportedMessageId;
+  button.disabled = true;
+  try {
+    const { error } = await db.rpc('submit_message_report', { target_message: String(id), report_reason: document.getElementById('reportReason').value });
+    status.textContent = error ? 'Report could not be submitted. Please try again later.' : 'Report received. This is not an emergency service.';
+  } catch {
+    status.textContent = 'Report could not be submitted. Please try again later.';
+  } finally { button.disabled = false; }
+};
 </script>
 </body>
 </html>
