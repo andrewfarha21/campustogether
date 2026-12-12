@@ -534,15 +534,15 @@ db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(sess
 </script>
 <section class="card" id="studentConnections" hidden style="max-width:650px;margin:20px auto">
 <h2>Student connections</h2><p>Joining the directory uses your profile username, not your anonymous post identity.</p>
-<label for="universityFilter">University</label><select id="universityFilter"><option value="own">My university</option><option value="all">All universities</option></select><label for="studentSearch">Find students by username</label><input id="studentSearch" type="search" maxlength="80" placeholder="Search usernames">
+<label for="universityFilter" style="display:block;margin-top:12px">University</label><select id="universityFilter" style="display:block;width:100%;box-sizing:border-box;padding:12px;font:inherit;margin:8px 0 16px;border:1px solid #a0b3b0;border-radius:8px;background:white;color:#203f3d"><option value="own">My university</option><option value="all">All universities</option></select><label for="studentSearch">Find students by username</label><input id="studentSearch" type="search" maxlength="80" placeholder="Search usernames">
 <button id="refreshConnections" type="button">Search / refresh</button><p id="connectionStatus" role="status"></p>
-<h3>Incoming requests</h3><div id="incomingConnections"></div><h3>Students</h3><div id="studentDirectory"></div></section>
+<h3>Incoming requests</h3><div id="incomingConnections"></div><h3>My Connections</h3><div id="myConnections"></div><h3>Find students</h3><div id="studentDirectory"></div></section>
 <script>
 let connectionGeneration=0;
 async function refreshConnections(){
  const generation=++connectionGeneration;
  const panel=document.getElementById('studentConnections'), status=document.getElementById('connectionStatus'), incoming=document.getElementById('incomingConnections'), directory=document.getElementById('studentDirectory');
- panel.hidden=true; incoming.replaceChildren();directory.replaceChildren();status.textContent='';
+ panel.hidden=true; document.getElementById('myConnections').replaceChildren(); incoming.replaceChildren();directory.replaceChildren();status.textContent='';
  try {
  const {data:auth,error:authError}=await db.auth.getUser();
  if(generation!==connectionGeneration || authError || !auth.user)return;
@@ -564,7 +564,7 @@ async function refreshConnections(){
  if(generation!==connectionGeneration)return;
  if(students.error||requests.error)throw Error('Unable to load connections.');
  const peerIds=[...new Set(requests.data.map(q=>q.sender_id===uid?q.receiver_id:q.sender_id))];
- const peers=peerIds.length?await db.from('profiles').select('id,username').in('id',peerIds):{data:[]};
+ const peers=peerIds.length?await db.from('profiles').select('id,username,university_id').in('id',peerIds):{data:[]};
  if(generation!==connectionGeneration)return;
  const names=new Map([...students.data,...(peers.data||[])].map(p=>[p.id,p.username]));
  function button(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await action();if(generation===connectionGeneration)await refreshConnections();}catch{if(generation===connectionGeneration){status.textContent='Action failed. Refresh and try again.';b.disabled=false;}}};return b;}
@@ -572,6 +572,10 @@ async function refreshConnections(){
  const pending=requests.data.filter(q=>q.receiver_id===uid&&q.status==='pending');
  if(!pending.length)incoming.textContent='No pending requests.';
  for(const q of pending){const el=card(incoming,names.get(q.sender_id)||'Student');for(const [label,value] of [['Accept','accepted'],['Decline','declined']])el.append(button(label,async()=>{const {data,error}=await db.from('connection_requests').update({status:value}).eq('id',q.id).eq('receiver_id',uid).eq('status','pending').select('id');if(error||!data?.length)throw Error('Update failed');}));}
+ const myConnections=document.getElementById('myConnections');
+ const acceptedIds=[...new Set(requests.data.filter(q=>q.status==='accepted').map(q=>q.sender_id===uid?q.receiver_id:q.sender_id))];
+ if(!acceptedIds.length)myConnections.textContent='No connections yet.';
+ for(const id of acceptedIds){const peer=(peers.data||[]).find(p=>p.id===id);const el=card(myConnections,peer?.username||'Student');const campus=document.createElement('p');campus.textContent=universities.find(u=>u.id===peer?.university_id)?.name||'';el.append(campus);}
  const search=document.getElementById('studentSearch').value.trim().toLowerCase();
  const matches=students.data.filter(p=>(p.username||'').toLowerCase().includes(search));
  if(!matches.length)directory.textContent='No students found.';
@@ -581,7 +585,7 @@ async function refreshConnections(){
 }
 document.getElementById('refreshConnections').onclick=refreshConnections;
 document.getElementById('universityFilter').onchange=refreshConnections;
-db.auth.onAuthStateChange((_event,session)=>{++connectionGeneration;document.getElementById('universityFilter').value='own';document.getElementById('studentConnections').hidden=true;document.getElementById('incomingConnections').replaceChildren();document.getElementById('studentDirectory').replaceChildren();if(session)setTimeout(refreshConnections,0);});
+db.auth.onAuthStateChange((_event,session)=>{++connectionGeneration;document.getElementById('universityFilter').value='own';document.getElementById('studentConnections').hidden=true;document.getElementById('incomingConnections').replaceChildren();document.getElementById('myConnections').replaceChildren();document.getElementById('studentDirectory').replaceChildren();if(session)setTimeout(refreshConnections,0);});
 </script>
 <footer>CampusTogether · College is better together.</footer>
 </body>
