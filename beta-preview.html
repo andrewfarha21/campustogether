@@ -127,7 +127,13 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 
 <button id="createProfileBtn" onclick="createProfile()">Create student profile</button>
 
-<p id="profileStatus"></p>
+<p id="profileStatus"></p><section id="guidelinesAcceptance" hidden>
+<h3>Community agreement</h3>
+<p>Please read the <a href="#community-guidelines" onclick="document.querySelector('#community-guidelines details').open=true">community guidelines</a> before participating.</p>
+<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="guidelinesCheck" style="width:20px;height:20px">I have read and agree to the community guidelines.</label>
+<button id="acceptGuidelinesBtn" onclick="acceptGuidelines()">Accept and continue</button>
+<p id="guidelinesStatus" role="status"></p>
+</section>
 
 <label for="newPassword">Set or change your password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><button onclick="setPassword()">Save password</button><p id="passwordStatus" role="status"></p><button onclick="signOut()">Sign out</button>
 </div>
@@ -244,7 +250,34 @@ async function createProfile() {
     : "Student profile created!";
   if (!error) { await refreshConnections(); }
 }
-  async function showSession(session) {
+  let guidelinesGeneration=0;
+async function refreshGuidelines(session){
+ const generation=++guidelinesGeneration;
+ const panel=document.getElementById('guidelinesAcceptance');
+ panel.hidden=true;
+ document.getElementById('guidelinesCheck').checked=false;
+ document.getElementById('guidelinesStatus').textContent='';
+ if(!session)return;
+ const {data:invited,error:inviteError}=await db.rpc('beta_can_access');
+ if(generation!==guidelinesGeneration||inviteError||invited!==true)return;
+ const {data,error}=await db.rpc('beta_guidelines_accepted');
+ if(generation!==guidelinesGeneration)return;
+ panel.hidden=data===true&&!error;
+ if(error)document.getElementById('guidelinesStatus').textContent='Unable to check acceptance. Please refresh.';
+}
+async function acceptGuidelines(){
+ const status=document.getElementById('guidelinesStatus'),button=document.getElementById('acceptGuidelinesBtn');
+ if(!document.getElementById('guidelinesCheck').checked){status.textContent='Please read and agree to the guidelines first.';return;}
+ button.disabled=true;
+ try{
+ const {error}=await db.rpc('beta_accept_guidelines',{accepted_version:1});
+ if(error){status.textContent='Unable to record acceptance. Please refresh and try again.';return;}
+ const {data}=await db.auth.getSession();
+ await refreshGuidelines(data.session);
+ }catch{status.textContent='Unable to record acceptance. Please try again.';}finally{button.disabled=false;}
+}
+async function showSession(session) {
+  void refreshGuidelines(session);
   document.getElementById("login").hidden = !!session;
   document.getElementById("account").hidden = !session;
 
