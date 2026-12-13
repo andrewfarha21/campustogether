@@ -142,7 +142,7 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="privacyCheck" disabled onchange="unlockPrivacy()" style="width:20px">I have read and agree to the privacy policy.</label>
 <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="adultCheck" disabled onchange="unlockPrivacy()" style="width:20px">I confirm that I am at least 18 years old.</label>
 <button id="privacyAcceptBtn" disabled style="opacity:0.45" onclick="acceptPrivacy()">Accept privacy policy</button><p id="privacyStatus" role="status"></p></section>
-<label for="newPassword">Set or change your password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><button onclick="setPassword()">Save password</button><p id="passwordStatus" role="status"></p><button onclick="signOut()">Sign out</button>
+<p id="communityAccessNotice" role="status" hidden>Accept both community guidelines and privacy policy, and confirm you are 18 or older to unlock the student community.</p><label for="newPassword">Set or change your password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><button onclick="setPassword()">Save password</button><p id="passwordStatus" role="status"></p><button onclick="signOut()">Sign out</button>
 </div>
 
 <div class="card">
@@ -314,6 +314,7 @@ async function acceptGuidelines(){
  if(error){status.textContent='Unable to record acceptance. Please refresh and try again.';return;}
  const {data}=await db.auth.getSession();
  await refreshGuidelines(data.session);
+ await refreshCommunityAccess(data.session);
  }catch{status.textContent='Unable to record acceptance. Please try again.';}finally{unlockGuidelines();}
 }
 let privacyGeneration=0,privacyViewed=false,privacyBusy=false;
@@ -342,9 +343,28 @@ async function refreshPrivacy(session){
 async function acceptPrivacy(){
  if(privacyBusy||!privacyViewed||!document.getElementById('privacyCheck').checked||!document.getElementById('adultCheck').checked)return;
  privacyBusy=true;unlockPrivacy();
- try{const {error}=await db.rpc('beta_accept_privacy',{accepted_version:1,confirms_adult:true});if(error)throw error;const {data}=await db.auth.getSession();await refreshPrivacy(data.session);}
+ try{const {error}=await db.rpc('beta_accept_privacy',{accepted_version:1,confirms_adult:true});if(error)throw error;const {data}=await db.auth.getSession();await refreshPrivacy(data.session);await refreshCommunityAccess(data.session);}
  catch{document.getElementById('privacyStatus').textContent='Unable to save acceptance. Please try again.';}
  finally{privacyBusy=false;unlockPrivacy();}
+}
+let accessGeneration=0;
+async function refreshCommunityAccess(session){
+ const g=++accessGeneration;
+ const notice=document.getElementById('communityAccessNotice');
+ notice.hidden=!session;
+ currentRoomId=null;
+ resetPostByline();
+ document.getElementById('roomsSection').style.display='none';
+ document.getElementById('chatSection').style.display='none';
+ document.getElementById('messagesList').replaceChildren();
+ document.getElementById('roomsList').replaceChildren();
+ if(!session)return;
+ const [guidelines,privacy]=await Promise.all([db.rpc('beta_guidelines_accepted'),db.rpc('beta_privacy_accepted')]);
+ if(g!==accessGeneration)return;
+ if(guidelines.data!==true||privacy.data!==true||guidelines.error||privacy.error)return;
+ notice.hidden=true;
+ await loadRooms();
+ await refreshConnections();
 }
 async function showSession(session) {
  void refreshPrivacy(session);
@@ -363,6 +383,8 @@ async function showSession(session) {
   status.textContent = "";
 
   if (!session) {
+    ++accessGeneration;
+    document.getElementById("communityAccessNotice").hidden=true;
     currentRoomId = null;
     resetPostByline();
     document.getElementById('reportDialog')?.close();
@@ -373,7 +395,7 @@ async function showSession(session) {
     document.getElementById('userEmail').textContent = '';
     return;
   }
-  if (currentRoomId === null) await loadRooms();
+  await refreshCommunityAccess(session);
 
   document.getElementById("userEmail").textContent =
     session.user.email;
@@ -689,6 +711,8 @@ async function refreshConnections(){
  const {data:auth,error:authError}=await db.auth.getUser();
  if(generation!==connectionGeneration || authError || !auth.user)return;
  const uid=auth.user.id;
+ const [ga,pa]=await Promise.all([db.rpc('beta_guidelines_accepted'),db.rpc('beta_privacy_accepted')]);
+ if(generation!==connectionGeneration||ga.data!==true||pa.data!==true||ga.error||pa.error)return;
  const {data:me,error:meError}=await db.from('profiles').select('university_id').eq('id',uid).maybeSingle();
  if(generation!==connectionGeneration || meError || !me || me.university_id==null)return;
  panel.hidden=false;status.textContent='Loading…';
