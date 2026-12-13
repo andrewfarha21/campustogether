@@ -136,6 +136,12 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 <p id="guidelinesStatus" role="status"></p>
 </section>
 
+<section id="privacyAcceptance" hidden>
+<h3>Privacy agreement</h3><p>Read the full privacy policy and scroll to the bottom.</p>
+<div id="privacyReader" tabindex="0" role="region" aria-label="Full privacy policy" style="height:160px;overflow-y:scroll;border:1px solid #aaa;border-radius:8px;padding:12px" onscroll="unlockPrivacy(event)"></div>
+<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="privacyCheck" disabled onchange="unlockPrivacy()" style="width:20px">I have read and agree to the privacy policy.</label>
+<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="adultCheck" disabled onchange="unlockPrivacy()" style="width:20px">I confirm that I am at least 18 years old.</label>
+<button id="privacyAcceptBtn" disabled style="opacity:0.45" onclick="acceptPrivacy()">Accept privacy policy</button><p id="privacyStatus" role="status"></p></section>
 <label for="newPassword">Set or change your password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><button onclick="setPassword()">Save password</button><p id="passwordStatus" role="status"></p><button onclick="signOut()">Sign out</button>
 </div>
 
@@ -310,7 +316,38 @@ async function acceptGuidelines(){
  await refreshGuidelines(data.session);
  }catch{status.textContent='Unable to record acceptance. Please try again.';}finally{unlockGuidelines();}
 }
+let privacyGeneration=0,privacyViewed=false,privacyBusy=false;
+function unlockPrivacy(event){
+ const r=document.getElementById('privacyReader'),p=document.getElementById('privacyCheck'),a=document.getElementById('adultCheck'),b=document.getElementById('privacyAcceptBtn');
+ if(event?.type==='scroll'&&event.isTrusted&&r.scrollTop>0&&r.scrollTop+r.clientHeight>=r.scrollHeight-3)privacyViewed=true;
+ p.disabled=a.disabled=!privacyViewed;
+ b.disabled=privacyBusy||!privacyViewed||!p.checked||!a.checked;
+ b.style.opacity=b.disabled?'0.45':'1';
+}
+async function refreshPrivacy(session){
+ const g=++privacyGeneration,panel=document.getElementById('privacyAcceptance'),r=document.getElementById('privacyReader');
+ panel.hidden=true;privacyViewed=false;
+ document.getElementById('privacyCheck').checked=false;document.getElementById('adultCheck').checked=false;
+ document.getElementById('privacyStatus').textContent='';
+ r.replaceChildren(...Array.from(document.querySelector('#privacy-policy details').children).filter(el=>el.tagName!=='SUMMARY').map(el=>el.cloneNode(true)));
+ r.scrollTop=0;unlockPrivacy();
+ if(!session)return;
+ const {data:invited,error:e}=await db.rpc('beta_can_access');
+ if(g!==privacyGeneration||e||invited!==true)return;
+ const {data,error}=await db.rpc('beta_privacy_accepted');
+ if(g!==privacyGeneration)return;
+ panel.hidden=data===true&&!error;
+ if(error)document.getElementById('privacyStatus').textContent='Unable to check acceptance. Please refresh.';
+}
+async function acceptPrivacy(){
+ if(privacyBusy||!privacyViewed||!document.getElementById('privacyCheck').checked||!document.getElementById('adultCheck').checked)return;
+ privacyBusy=true;unlockPrivacy();
+ try{const {error}=await db.rpc('beta_accept_privacy',{accepted_version:1,confirms_adult:true});if(error)throw error;const {data}=await db.auth.getSession();await refreshPrivacy(data.session);}
+ catch{document.getElementById('privacyStatus').textContent='Unable to save acceptance. Please try again.';}
+ finally{privacyBusy=false;unlockPrivacy();}
+}
 async function showSession(session) {
+ void refreshPrivacy(session);
   void refreshGuidelines(session);
   document.getElementById("login").hidden = !!session;
   document.getElementById("account").hidden = !session;
