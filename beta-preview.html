@@ -130,9 +130,9 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 <p id="profileStatus"></p><section id="guidelinesAcceptance" hidden>
 <h3>Community agreement</h3>
 <p>Read the full community guidelines below. Scroll to the bottom to unlock acceptance.</p>
-<div id="guidelinesReader" tabindex="0" role="region" aria-label="Full community guidelines" style="max-height:260px;overflow-y:auto;border:1px solid #aaa;border-radius:8px;padding:12px;margin:12px 0" onscroll="unlockGuidelines()"></div>
+<div id="guidelinesReader" tabindex="0" role="region" aria-label="Full community guidelines" style="height:160px;overflow-y:scroll;border:1px solid #aaa;border-radius:8px;padding:12px;margin:12px 0" onscroll="unlockGuidelines(event)"></div>
 <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="guidelinesCheck" disabled onchange="unlockGuidelines()" style="width:20px;height:20px">I have read and agree to the community guidelines.</label>
-<button id="acceptGuidelinesBtn" disabled onclick="acceptGuidelines()">Accept and continue</button>
+<button id="acceptGuidelinesBtn" style="opacity:0.45" disabled onclick="acceptGuidelines()">Accept and continue</button>
 <p id="guidelinesStatus" role="status"></p>
 </section>
 
@@ -253,12 +253,14 @@ async function createProfile() {
 }
   let guidelinesGeneration=0;
 let guidelinesViewed=false;
-function unlockGuidelines(){
+function unlockGuidelines(event){
  const reader=document.getElementById('guidelinesReader');
- if(reader.clientHeight>0 && reader.scrollTop+reader.clientHeight>=reader.scrollHeight-3)guidelinesViewed=true;
+ if(event?.type==="scroll" && event.isTrusted && reader.clientHeight>0 && reader.scrollTop>0 && reader.scrollTop+reader.clientHeight>=reader.scrollHeight-3)guidelinesViewed=true;
  const check=document.getElementById('guidelinesCheck');
  check.disabled=!guidelinesViewed;
- document.getElementById('acceptGuidelinesBtn').disabled=!guidelinesViewed||!check.checked;
+ const accept=document.getElementById('acceptGuidelinesBtn');
+ accept.disabled=!guidelinesViewed||!check.checked;
+ accept.style.opacity=accept.disabled?'0.45':'1';
 }
 async function refreshGuidelines(session){
  const generation=++guidelinesGeneration;
@@ -271,6 +273,7 @@ async function refreshGuidelines(session){
  reader.scrollTop=0;
  document.getElementById('guidelinesCheck').disabled=true;
  document.getElementById('acceptGuidelinesBtn').disabled=true;
+ document.getElementById('acceptGuidelinesBtn').style.opacity='0.45';
  document.getElementById('guidelinesCheck').checked=false;
  document.getElementById('guidelinesStatus').textContent='';
  if(!session)return;
@@ -279,7 +282,7 @@ async function refreshGuidelines(session){
  const {data,error}=await db.rpc('beta_guidelines_accepted');
  if(generation!==guidelinesGeneration)return;
  panel.hidden=data===true&&!error;
- if(!panel.hidden){reader.scrollTop=0;requestAnimationFrame(unlockGuidelines);}
+ if(!panel.hidden){reader.scrollTop=0;unlockGuidelines();}
  if(error)document.getElementById('guidelinesStatus').textContent='Unable to check acceptance. Please refresh.';
 }
 async function acceptGuidelines(){
