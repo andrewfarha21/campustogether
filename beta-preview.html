@@ -186,7 +186,7 @@ if (!email.toLowerCase().endsWith(".edu") && !email.toLowerCase().endsWith("@gma
   });
 
   if (error) {
-    status.textContent = error.message;
+    status.textContent = "Unable to send a verification code. Check your email address or try again later.";
     return;
   }
 
@@ -203,7 +203,7 @@ if (!email.toLowerCase().endsWith(".edu") && !email.toLowerCase().endsWith("@gma
   });
 
   status.textContent = verifyError
-    ? verifyError.message
+    ? "That code could not be verified. Request a new code and try again."
     : "Successfully signed in!";
 }
 
@@ -221,7 +221,7 @@ async function createProfile() {
   });
 
   status.textContent = error
-    ? error.message
+    ? (error.message === "Invitation required" ? "CampusTogether is currently in private beta. An invitation is required to join." : error.code === "23505" ? "That username is unavailable or you already have a profile." : "Unable to create your profile. Use 3–24 letters, numbers or underscores and check your invitation.")
     : "Student profile created!";
   if (!error) { await refreshConnections(); }
 }
@@ -262,7 +262,7 @@ async function createProfile() {
     .maybeSingle();
 
   if (error) {
-    status.textContent = error.message;
+    status.textContent = "Unable to load your profile. Please refresh and try again."
     return;
   }
 
@@ -287,7 +287,7 @@ async function loadRooms() {
     .select('id,name');
 
   if (error) {
-    document.getElementById('roomsList').textContent = 'Unable to load rooms: ' + error.message;
+    document.getElementById('roomsList').textContent = 'Unable to load rooms. Please refresh and try again.';
     document.getElementById('roomsSection').style.display = 'block';
     return;
   }
@@ -295,6 +295,7 @@ async function loadRooms() {
   const list = document.getElementById('roomsList');
   list.replaceChildren();
 
+  if (!data.length) list.textContent = 'No rooms are available. CampusTogether is currently invitation-only.';
   data.forEach(room => {
     const button = document.createElement('button');
     button.textContent = room.name;
@@ -384,7 +385,7 @@ async function loadMessages(quiet = false) {
   else if (!error) document.getElementById('postByline').hidden = false;
 
   if (error) {
-    list.textContent = error.message;
+    list.textContent = "Unable to load messages. Please refresh and try again.";
     return;
   }
 
@@ -448,7 +449,7 @@ document.getElementById('sendButton').onclick = async () => {
       });
 
     if (error) {
-      alert(error.message);
+      alert(error.code === "42501" ? "You do not currently have permission to post. Check your beta invitation and sign in again." : "Unable to send your message. Please try again.");
       return;
     }
 
