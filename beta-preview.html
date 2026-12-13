@@ -129,9 +129,10 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 
 <p id="profileStatus"></p><section id="guidelinesAcceptance" hidden>
 <h3>Community agreement</h3>
-<p>Please read the <a href="#community-guidelines" onclick="document.querySelector('#community-guidelines details').open=true">community guidelines</a> before participating.</p>
-<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="guidelinesCheck" style="width:20px;height:20px">I have read and agree to the community guidelines.</label>
-<button id="acceptGuidelinesBtn" onclick="acceptGuidelines()">Accept and continue</button>
+<p>Read the full community guidelines below. Scroll to the bottom to unlock acceptance.</p>
+<div id="guidelinesReader" tabindex="0" role="region" aria-label="Full community guidelines" style="max-height:260px;overflow-y:auto;border:1px solid #aaa;border-radius:8px;padding:12px;margin:12px 0" onscroll="unlockGuidelines()"></div>
+<label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="guidelinesCheck" disabled onchange="unlockGuidelines()" style="width:20px;height:20px">I have read and agree to the community guidelines.</label>
+<button id="acceptGuidelinesBtn" disabled onclick="acceptGuidelines()">Accept and continue</button>
 <p id="guidelinesStatus" role="status"></p>
 </section>
 
@@ -251,10 +252,25 @@ async function createProfile() {
   if (!error) { await refreshConnections(); }
 }
   let guidelinesGeneration=0;
+let guidelinesViewed=false;
+function unlockGuidelines(){
+ const reader=document.getElementById('guidelinesReader');
+ if(reader.clientHeight>0 && reader.scrollTop+reader.clientHeight>=reader.scrollHeight-3)guidelinesViewed=true;
+ const check=document.getElementById('guidelinesCheck');
+ check.disabled=!guidelinesViewed;
+ document.getElementById('acceptGuidelinesBtn').disabled=!guidelinesViewed||!check.checked;
+}
 async function refreshGuidelines(session){
  const generation=++guidelinesGeneration;
  const panel=document.getElementById('guidelinesAcceptance');
  panel.hidden=true;
+ guidelinesViewed=false;
+ const reader=document.getElementById('guidelinesReader');
+ reader.replaceChildren(...Array.from(document.querySelector('#community-guidelines details').children).filter(el=>el.tagName!=='SUMMARY').map(el=>el.cloneNode(true)));
+ reader.prepend(document.querySelector('#community-guidelines > p').cloneNode(true));
+ reader.scrollTop=0;
+ document.getElementById('guidelinesCheck').disabled=true;
+ document.getElementById('acceptGuidelinesBtn').disabled=true;
  document.getElementById('guidelinesCheck').checked=false;
  document.getElementById('guidelinesStatus').textContent='';
  if(!session)return;
@@ -263,18 +279,19 @@ async function refreshGuidelines(session){
  const {data,error}=await db.rpc('beta_guidelines_accepted');
  if(generation!==guidelinesGeneration)return;
  panel.hidden=data===true&&!error;
+ if(!panel.hidden){reader.scrollTop=0;requestAnimationFrame(unlockGuidelines);}
  if(error)document.getElementById('guidelinesStatus').textContent='Unable to check acceptance. Please refresh.';
 }
 async function acceptGuidelines(){
  const status=document.getElementById('guidelinesStatus'),button=document.getElementById('acceptGuidelinesBtn');
- if(!document.getElementById('guidelinesCheck').checked){status.textContent='Please read and agree to the guidelines first.';return;}
+ if(!guidelinesViewed||!document.getElementById('guidelinesCheck').checked){status.textContent='Please read and agree to the guidelines first.';return;}
  button.disabled=true;
  try{
  const {error}=await db.rpc('beta_accept_guidelines',{accepted_version:1});
  if(error){status.textContent='Unable to record acceptance. Please refresh and try again.';return;}
  const {data}=await db.auth.getSession();
  await refreshGuidelines(data.session);
- }catch{status.textContent='Unable to record acceptance. Please try again.';}finally{button.disabled=false;}
+ }catch{status.textContent='Unable to record acceptance. Please try again.';}finally{unlockGuidelines();}
 }
 async function showSession(session) {
   void refreshGuidelines(session);
