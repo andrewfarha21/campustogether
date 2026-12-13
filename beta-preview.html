@@ -155,6 +155,7 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 <p>Sign in to explore discussion rooms.</p>
 </div>
 
+<section class="card" id="betaFeedback" hidden><h2>Beta feedback</h2><p>Help us improve CampusTogether. Feedback is visible to authorized administrators, not other students, and is linked to your account. Please avoid sensitive personal information. This is not an emergency support channel.</p><form id="betaFeedbackForm"><label for="feedbackCategory">Category</label><select id="feedbackCategory" required><option value="bug">Bug report</option><option value="suggestion">Feature suggestion</option><option value="general">General feedback</option></select><label for="feedbackMessage">Your feedback</label><textarea id="feedbackMessage" required maxlength="2000" rows="4" placeholder="Tell us what we can improve"></textarea><button id="feedbackSubmit" type="submit">Send feedback</button><p id="feedbackStatus" role="status"></p></form></section>
 <section class="card" id="community-guidelines" aria-labelledby="guidelines-title">
 <h2 id="guidelines-title">Community guidelines</h2>
 <p>CampusTogether is a community built on kindness, connection, respect and belonging.</p>
@@ -178,7 +179,7 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 <p>Private beta — version 1.0</p>
 <details><summary>Read our privacy policy</summary>
 <p>CampusTogether is an invitation-only peer-support community intended for adults aged 18 and older.</p>
-<h3>Information we collect</h3><p>We collect email addresses, account and authentication information, usernames, university affiliations, biographies, posts and timestamps, connection requests, blocks, reports, guidelines acceptance records and technical login security information.</p>
+<h3>Information we collect</h3><p>We collect email addresses, account and authentication information, usernames, university affiliations, biographies, posts and timestamps, connection requests, blocks, reports, guidelines acceptance records, beta feedback linked to your account and technical login security information.</p>
 <h3>How we use information</h3><p>We use information to operate the community, verify accounts, facilitate connections, prevent misuse, moderate content and improve the service. We do not sell student personal information or display advertising during the private beta.</p>
 <h3>Anonymous posting and visibility</h3><p>Anonymous posts do not display your username to other students, but remain associated with your account in our database and may be identifiable by authorized administrators. Authorized students may view profiles and community posts. Discussions are not confidential and participants may copy or screenshot them. Avoid sharing sensitive or identifying information.</p>
 <h3>Service providers and security</h3><p>We use Supabase for authentication and data storage and GitHub Pages for website hosting. These providers may process information necessary to operate their services. We use authentication and database access restrictions to help protect information, but cannot guarantee complete security.</p>
@@ -373,6 +374,7 @@ let accessGeneration=0;
 async function refreshCommunityAccess(session){
  void refreshFounderContacts(session);
  const g=++accessGeneration;
+ document.getElementById('betaFeedback').hidden=true;
  const notice=document.getElementById('communityAccessNotice');
  notice.hidden=!session;
  currentRoomId=null;
@@ -386,6 +388,7 @@ async function refreshCommunityAccess(session){
  if(g!==accessGeneration)return;
  if(guidelines.data!==true||privacy.data!==true||guidelines.error||privacy.error)return;
  notice.hidden=true;
+ document.getElementById('betaFeedback').hidden=false;
  await loadRooms();
  await refreshConnections();
 }
@@ -433,6 +436,9 @@ async function showSession(session) {
 
   if (!session) {
     ++accessGeneration;
+    document.getElementById('betaFeedback').hidden=true;
+    document.getElementById('betaFeedbackForm').reset();
+    document.getElementById('feedbackStatus').textContent='';
     document.getElementById("communityAccessNotice").hidden=true;
     currentRoomId = null;
     resetPostByline();
@@ -813,5 +819,16 @@ document.getElementById("copyFounderEmail").addEventListener("click", async () =
  catch { status.textContent = "Please select and copy campustogetherteam@gmail.com above."; }
 });
 </script>
-</body>
+<script>
+document.getElementById('betaFeedbackForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const b=document.getElementById('feedbackSubmit'),status=document.getElementById('feedbackStatus'),field=document.getElementById('feedbackMessage'),g=accessGeneration;
+ if(b.disabled||document.getElementById('betaFeedback').hidden)return;
+ const message=field.value.trim();if(!message){status.textContent='Please enter feedback.';return;}
+ b.disabled=true;status.textContent='Sending…';
+ try{const {error}=await db.from('beta_feedback').insert({category:document.getElementById('feedbackCategory').value,message});if(error)throw error;if(g===accessGeneration){field.value='';status.textContent='Thank you! Your feedback has been received.';}}
+ catch{if(g===accessGeneration)status.textContent='Unable to send feedback. Please try again.';}
+ finally{b.disabled=false;}
+});
+</script></body>
 </html>
