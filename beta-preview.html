@@ -142,7 +142,7 @@ footer { text-align:center; padding:24px 16px; font-size:14px; }
 <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="privacyCheck" disabled onchange="unlockPrivacy()" style="width:20px">I have read and agree to the privacy policy.</label>
 <label style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="adultCheck" disabled onchange="unlockPrivacy()" style="width:20px">I confirm that I am at least 18 years old.</label>
 <button id="privacyAcceptBtn" disabled style="opacity:0.45" onclick="acceptPrivacy()">Accept privacy policy</button><p id="privacyStatus" role="status"></p></section>
-<p id="communityAccessNotice" role="status" hidden>Accept both community guidelines and privacy policy, and confirm you are 18 or older to unlock the student community.</p><label for="newPassword">Set or change your password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><button onclick="setPassword()">Save password</button><p id="passwordStatus" role="status"></p><button onclick="signOut()">Sign out</button>
+<p id="communityAccessNotice" role="status" hidden>Accept both community guidelines and privacy policy, and confirm you are 18 or older to unlock the student community.</p><label for="newPassword">Set or change your password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><button onclick="setPassword()">Save password</button><p id="passwordStatus" role="status"></p><details><summary>Delete my account</summary><p>Request permanent deletion of your account and associated personal data, subject to necessary legal or safety retention. We aim to acknowledge requests within 7 days and complete verified requests within 30 days. You can contact campustogetherteam@gmail.com.</p><button type="button" id="deletionRequestBtn" disabled onclick="requestAccountDeletion()">Request account deletion</button><p id="deletionStatus" role="status"></p></details><button onclick="signOut()">Sign out</button>
 </div>
 
 <div class="card">
@@ -366,7 +366,32 @@ async function refreshCommunityAccess(session){
  await loadRooms();
  await refreshConnections();
 }
+let deletionGeneration=0;
+async function refreshDeletionRequest(session){
+ const g=++deletionGeneration,b=document.getElementById('deletionRequestBtn'),status=document.getElementById('deletionStatus');
+ b.disabled=true;status.textContent='';
+ if(!session)return;
+ const {data,error}=await db.from('beta_deletion_requests').select('requested_at').eq('user_id',session.user.id).maybeSingle();
+ if(g!==deletionGeneration)return;
+ if(error){status.textContent='Unable to check request status. Contact campustogetherteam@gmail.com.';return;}
+ if(data){status.textContent='Deletion request received. Your account has not yet been deleted.';return;}
+ b.disabled=false;
+}
+async function requestAccountDeletion(){
+ const b=document.getElementById('deletionRequestBtn'),status=document.getElementById('deletionStatus');
+ if(b.disabled||!confirm('Request permanent account deletion? This submits a request for review; it does not immediately delete your account.'))return;
+ b.disabled=true;
+ const g=deletionGeneration;
+ const {data:auth,error:authError}=await db.auth.getUser();
+ if(g!==deletionGeneration)return;
+ if(authError||!auth.user){status.textContent='Please sign in again.';return;}
+ const {error}=await db.from('beta_deletion_requests').insert({user_id:auth.user.id});
+ if(g!==deletionGeneration)return;
+ if(error&&error.code!=='23505'){status.textContent='Unable to submit request. Please try again or contact support.';b.disabled=false;return;}
+ status.textContent='Deletion request received. Your account has not yet been deleted.';
+}
 async function showSession(session) {
+ void refreshDeletionRequest(session);
  void refreshPrivacy(session);
   void refreshGuidelines(session);
   document.getElementById("login").hidden = !!session;
