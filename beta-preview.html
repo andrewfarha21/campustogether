@@ -176,7 +176,7 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 @media(max-width:420px){.founder-avatar{flex-basis:64px;height:64px;font-size:24px;}.founder-heading{gap:12px;}}
 .founder-photo {display:block;object-fit:cover;object-position:50% 42%;flex:0 0 112px;width:112px;height:112px;border-radius:24px;} @media(max-width:420px){.founder-photo{flex-basis:84px;width:84px;height:84px;}}
 .founder-heading{gap:24px;align-items:center}.founder-photo{flex:0 0 160px;width:160px;height:180px;border-radius:20px;object-fit:cover}.founder-story h3{color:var(--teal);margin:26px 0 8px;font-size:20px}.founder-story p{line-height:1.7}.founder-quote{font-size:22px;padding:22px}.founder-safety{font-size:14px;color:#49635e}.founder-video{background:#edf5f0;border:1px dashed #a6b9b2;border-radius:16px;padding:18px;margin-top:24px}.founder-video h3{margin:0 0 8px}.founder-video p{margin:0}.founder-contact a{color:#115e59;font-weight:600}@media(max-width:420px){.founder-heading{gap:14px}.founder-photo{flex:0 0 104px;width:104px;height:128px}.founder-quote{font-size:19px;padding:16px}}</style>
-<style>.ct-page-off{display:none!important}.site-nav a[aria-current=page]{background:#e4f4ef;color:#115e59}.site-nav{position:sticky;top:0;z-index:20}</style></head>
+<style>.ct-page-off{display:none!important}.site-nav a[aria-current=page]{background:#e4f4ef;color:#115e59}.site-nav{position:sticky;top:0;z-index:20}</style><style>#homeWelcome{max-width:960px;box-sizing:border-box}.home-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin:24px 0}.home-feature-grid article{background:#f2f8f5;border:1px solid #dce5df;border-radius:16px;padding:18px}.home-feature-grid h3{color:#115e59;margin-top:0}.home-mission{text-align:center;background:#e4f4ef;border-radius:16px;padding:24px 16px}.home-cta{display:inline-block;background:#115e59;color:white!important;border-radius:10px;padding:12px 20px;text-decoration:none;font-weight:650}</style></head>
 
 <body>
 
@@ -189,6 +189,16 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 <nav class="site-nav" aria-label="Main navigation"><div class="nav-inner"><a href="#home">Home</a><a href="#communityTopics" id="navCommunity">Community</a><a href="#studentConnections" id="navConnections" hidden>Connections</a><a href="#login" id="navAccount">Account</a><a href="#supportResources">Support</a><a href="#founder">Founder</a></div></nav>
 
 <main>
+<section class="card" id="homeWelcome" aria-labelledby="homeWelcomeTitle">
+<h2 id="homeWelcomeTitle">Find your people.</h2>
+<p>Make meaningful connections, share experiences and find support throughout your college journey.</p>
+<div class="home-feature-grid">
+<article><h3>Make connections</h3><p>Meet fellow students and build friendships at your own pace.</p></article>
+<article><h3>Join the conversation</h3><p>Explore discussion rooms about college life, shared interests and personal growth.</p><a href="#communityTopics">Explore community</a></article>
+<article><h3>Find support</h3><p>Discover resources for navigating the challenges of college.</p><a href="#supportResources">Explore resources</a></article>
+</div>
+<div class="home-mission"><h3>You belong here.</h3><p>Created by a student, for students. You don't have to have everything figured out, and you shouldn't have to figure it out alone.</p><a class="home-cta" href="#login" id="homeJoinLink">Join your campus</a><p><small>Currently invitation-only beta.</small></p></div>
+</section>
 
 <div class="card" id="login">
 <h2>Join your campus</h2>
@@ -1028,9 +1038,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNot
 </script>
 <script>
 (()=> {
- const groups={home:['home'],communityTopics:['communityTopics','roomsSection','chatSection'],studentConnections:['studentConnections','directChatPanel'],login:['login','account','betaFeedback','moderation'],supportResources:['supportResources','community-guidelines','privacy-policy'],founder:['founder']};
+ const groups={home:['home','homeWelcome'],communityTopics:['communityTopics','roomsSection','chatSection'],studentConnections:['studentConnections','directChatPanel'],login:['login','account','betaFeedback','moderation'],supportResources:['supportResources','community-guidelines','privacy-policy'],founder:['founder']};
  const sections=Object.values(groups).flat().map(id=>document.getElementById(id)).filter(Boolean);
  const nav=document.querySelector('.site-nav');
+ const join=document.getElementById('homeJoinLink');join.addEventListener('click',e=>{e.preventDefault();const target=document.getElementById('account').hidden?'#login':'#account';history.pushState(null,'',target);showPage(target);});
  function showPage(hash,scroll=true){
  const id=hash.replace(/^#/,'');
  const group=Object.keys(groups).find(k=>groups[k].includes(id));
