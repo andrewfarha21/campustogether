@@ -512,6 +512,7 @@ async function requestAccountDeletion(){
  status.textContent='Deletion request received. Your account has not yet been deleted.';
 }
 async function showSession(session) {
+ void refreshModerator(session);
  void refreshFounderContacts(session);
  void refreshDeletionRequest(session);
  void refreshPrivacy(session);
