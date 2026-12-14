@@ -176,7 +176,7 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 @media(max-width:420px){.founder-avatar{flex-basis:64px;height:64px;font-size:24px;}.founder-heading{gap:12px;}}
 .founder-photo {display:block;object-fit:cover;object-position:50% 42%;flex:0 0 112px;width:112px;height:112px;border-radius:24px;} @media(max-width:420px){.founder-photo{flex-basis:84px;width:84px;height:84px;}}
 .founder-heading{gap:24px;align-items:center}.founder-photo{flex:0 0 160px;width:160px;height:180px;border-radius:20px;object-fit:cover}.founder-story h3{color:var(--teal);margin:26px 0 8px;font-size:20px}.founder-story p{line-height:1.7}.founder-quote{font-size:22px;padding:22px}.founder-safety{font-size:14px;color:#49635e}.founder-video{background:#edf5f0;border:1px dashed #a6b9b2;border-radius:16px;padding:18px;margin-top:24px}.founder-video h3{margin:0 0 8px}.founder-video p{margin:0}.founder-contact a{color:#115e59;font-weight:600}@media(max-width:420px){.founder-heading{gap:14px}.founder-photo{flex:0 0 104px;width:104px;height:128px}.founder-quote{font-size:19px;padding:16px}}</style>
-</head>
+<style>.ct-page-off{display:none!important}.site-nav a[aria-current=page]{background:#e4f4ef;color:#115e59}.site-nav{position:sticky;top:0;z-index:20}</style></head>
 
 <body>
 
@@ -869,16 +869,26 @@ db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(sess
 </section>
 <script>
 let activeDirectPeer=null;
-async function loadDirectMessages(){
+let chatLoadVersion=0, chatRenderedKey='';
+async function loadDirectMessages(quiet=false){
+ const version=++chatLoadVersion;
  const status=document.getElementById('directChatStatus'), list=document.getElementById('directChatMessages');
  if(!activeDirectPeer)return;
- status.textContent='Loading conversation…';
+ const peerAtStart=activeDirectPeer.id;
+ if(quiet!==true)status.textContent='Loading conversation…';
  const {data:auth,error:authError}=await db.auth.getUser();
+ if(version!==chatLoadVersion||activeDirectPeer?.id!==peerAtStart)return;
  if(authError||!auth.user){status.textContent='Please sign in again.';return;}
  const uid=auth.user.id, peer=activeDirectPeer.id;
  const filter='and(sender_id.eq.'+uid+',recipient_id.eq.'+peer+'),and(sender_id.eq.'+peer+',recipient_id.eq.'+uid+')';
- const {data,error}=await db.from('direct_messages').select('id,sender_id,recipient_id,body,created_at').or(filter).order('created_at',{ascending:true}).limit(100);
+ const {data,error}=await db.from('direct_messages').select('id,sender_id,recipient_id,body,created_at').or(filter).order('created_at',{ascending:false}).limit(100);
+ if(version!==chatLoadVersion||activeDirectPeer?.id!==peerAtStart)return;
  if(error){status.textContent='Unable to load this conversation. Confirm you are still connected and neither account has blocked the other.';return;}
+ data.reverse();
+ const key=uid+':'+peer+':'+data.map(m=>m.id).join(',');
+ if(quiet===true&&key===chatRenderedKey){markNoticeRead(uid,data);return;}
+ chatRenderedKey=key;
+ const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80;
  list.replaceChildren();
  if(!data.length){list.textContent='No messages yet. Start the conversation!';}
  for(const m of data){
@@ -889,9 +899,10 @@ async function loadDirectMessages(){
   item.append(label,body,time);list.append(item);
  }
  markNoticeRead(uid,data);refreshNotices();
- list.scrollTop=list.scrollHeight;status.textContent='Conversation loaded.';
+ if(quiet!==true||nearBottom)list.scrollTop=list.scrollHeight;status.textContent='Conversation loaded.';
 }
 async function openDirectChat(peerId,username){
+ chatRenderedKey='';
  activeDirectPeer={id:peerId,username};
  document.getElementById('directChatTitle').textContent='Chat with '+username;
  document.getElementById('directChatPanel').hidden=false;
@@ -1014,6 +1025,27 @@ async function refreshNotices(){
 db.auth.onAuthStateChange(()=>{noticeEpoch++;document.getElementById('navConnections').textContent='Connections';});
 setInterval(()=>{if(!document.hidden)refreshNotices();},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNotices();});
+</script>
+<script>
+(()=> {
+ const groups={home:['home'],communityTopics:['communityTopics','roomsSection','chatSection'],studentConnections:['studentConnections','directChatPanel'],login:['login','account','betaFeedback','moderation'],supportResources:['supportResources','community-guidelines','privacy-policy'],founder:['founder']};
+ const sections=Object.values(groups).flat().map(id=>document.getElementById(id)).filter(Boolean);
+ const nav=document.querySelector('.site-nav');
+ function showPage(hash,scroll=true){
+ const id=hash.replace(/^#/,'');
+ const group=Object.keys(groups).find(k=>groups[k].includes(id));
+ if(!group)return;
+ const allowed=new Set(groups[group]);
+ for(const el of sections)el.classList.toggle('ct-page-off',!allowed.has(el.id));
+ for(const link of nav.querySelectorAll('a')){const target=link.hash.slice(1);if(allowed.has(target))link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
+ if(scroll)window.scrollTo({top:0,behavior:'instant'});
+ }
+ nav.addEventListener('click',e=>{const link=e.target.closest('a');if(!link)return;e.preventDefault();history.pushState(null,'',link.hash);showPage(link.hash);});
+ window.addEventListener('hashchange',()=>showPage(location.hash));
+ // Keep initial sign-in and landing content accessible; activate views when navigation is used.
+ if(location.hash)showPage(location.hash,false);
+ setInterval(()=>{if(!document.hidden&&activeDirectPeer&&!document.getElementById('directChatPanel').hidden&&!document.getElementById('directChatPanel').classList.contains('ct-page-off'))loadDirectMessages(true).catch(()=>{});},4000);
+})();
 </script>
 </body>
 </html>
