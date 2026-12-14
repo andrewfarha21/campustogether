@@ -144,6 +144,20 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 .discussion-post .reportButton {border:0;background:transparent;font-size:12px;text-decoration:underline;padding:6px 0;margin:0;}
 .post-composer {margin-top:18px;padding:16px;background:#edf5f0;border:1px solid #d4e5dc;border-radius:14px;}
 #messageInput {min-height:100px;margin-top:8px;}
+
+#studentConnections {box-sizing:border-box;width:calc(100% - 32px);max-width:760px!important;}
+.connection-group {border-top:1px solid #dce5df;margin-top:24px;padding-top:8px;}
+.connection-group h3 {font-size:18px;}
+#studentDirectory {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;}
+.student-card {background:#f7faf8;border:1px solid #dce5df;border-radius:16px;padding:16px;margin-bottom:10px;overflow-wrap:anywhere;}
+.student-card-head {display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.student-card-head h4 {margin:0;min-width:0;font-size:17px;}
+.student-avatar {display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:50%;background:#dceee8;color:#115e59;font-size:22px;font-weight:750;}
+.student-card small {color:#49635e;font-weight:600;}
+.student-card p {margin:8px 0;}
+.student-card button {margin:6px 0 0;}
+#studentDirectory .student-card button:first-of-type,#myConnections .student-card button,#blockedAccounts .student-card button {background:white;color:#115e59;border:1px solid #a6b9b2;}
+#studentDirectory .student-card button:first-of-type:hover,#myConnections .student-card button:hover,#blockedAccounts .student-card button:hover {background:#e4f4ef;}
 </style>
 </head>
 
@@ -814,10 +828,10 @@ document.getElementById('refreshReports').onclick=refreshReports;
 db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(session),0);});
 </script>
 <section class="card" id="studentConnections" hidden style="max-width:650px;margin:20px auto">
-<h2>Student connections</h2><p>Joining the directory uses your profile username, not your anonymous post identity.</p>
+<h2>Student connections</h2><p class="room-intro">Meet fellow students and build your campus community.</p><p>Joining the directory uses your profile username, not your anonymous post identity.</p>
 <label for="universityFilter" style="display:block;margin-top:12px">University</label><select id="universityFilter" style="display:block;width:100%;box-sizing:border-box;padding:12px;font:inherit;margin:8px 0 16px;border:1px solid #a0b3b0;border-radius:8px;background:white;color:#203f3d"><option value="own">My university</option><option value="all">All universities</option></select><label for="studentSearch">Find students by username</label><input id="studentSearch" type="search" maxlength="80" placeholder="Search usernames">
 <button id="refreshConnections" type="button">Search / refresh</button><p id="connectionStatus" role="status"></p>
-<h3>Incoming requests</h3><div id="incomingConnections"></div><h3>My Connections</h3><div id="myConnections"></div><h3>Blocked Accounts</h3><div id="blockedAccounts"></div><h3>Find students</h3><div id="studentDirectory"></div></section>
+<div class="connection-group"><h3>Incoming requests</h3><div id="incomingConnections"></div></div><div class="connection-group"><h3>My connections</h3><div id="myConnections"></div></div><div class="connection-group"><h3>Find students</h3><div id="studentDirectory"></div></div><div class="connection-group"><h3>Blocked accounts</h3><div id="blockedAccounts"></div></div></section>
 <script>
 let connectionGeneration=0;
 async function refreshConnections(){
@@ -853,7 +867,7 @@ async function refreshConnections(){
  if(generation!==connectionGeneration)return;
  const names=new Map([...students.data,...(peers.data||[])].map(p=>[p.id,p.username]));
  function button(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await action();if(generation===connectionGeneration)await refreshConnections();}catch{if(generation===connectionGeneration){status.textContent='Action unavailable. The request may be restricted or the connection may have changed. Refresh and try again.';status.scrollIntoView({block:'nearest'});b.disabled=false;}}};return b;}
- function card(parent,name){const el=document.createElement('article'),title=document.createElement('h4');title.textContent=name;el.append(title);parent.append(el);return el;}
+ function card(parent,name){const el=document.createElement('article'),title=document.createElement('h4'),head=document.createElement('div'),avatar=document.createElement('span');el.className='student-card';head.className='student-card-head';avatar.className='student-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=name.charAt(0).toUpperCase();title.textContent=name;head.append(avatar,title);el.append(head);parent.append(el);return el;}
  const blockedPanel=document.getElementById('blockedAccounts');if(!blockedIds.size)blockedPanel.textContent='No blocked accounts.';for(const id of blockedIds){const el=card(blockedPanel,names.get(id)||'Student');el.append(button('Unblock',async()=>{const {error}=await db.from('student_blocks').delete().eq('blocker_id',uid).eq('blocked_id',id);if(error)throw error;}));}
  const pending=requests.data.filter(q=>q.receiver_id===uid&&q.status==='pending');
  if(!pending.length)incoming.textContent='No pending requests.';
