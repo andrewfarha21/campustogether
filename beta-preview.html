@@ -888,6 +888,7 @@ async function loadDirectMessages(){
   const time=document.createElement('small');time.textContent=new Date(m.created_at).toLocaleString();
   item.append(label,body,time);list.append(item);
  }
+ markNoticeRead(uid,data);refreshNotices();
  list.scrollTop=list.scrollHeight;status.textContent='Conversation loaded.';
 }
 async function openDirectChat(peerId,username){
@@ -954,12 +955,12 @@ async function refreshConnections(){
  const myConnections=document.getElementById('myConnections');
  const acceptedIds=[...new Set(requests.data.filter(q=>q.status==='accepted').map(q=>q.sender_id===uid?q.receiver_id:q.sender_id))];
  if(!acceptedIds.length)myConnections.textContent='No connections yet.';
- for(const id of acceptedIds){const peer=(peers.data||[]).find(p=>p.id===id);const el=card(myConnections,peer?.username||'Student');const campus=document.createElement('p');campus.textContent=universities.find(u=>u.id===peer?.university_id)?.name||'';el.append(campus);el.append(button('Message',async()=>{await openDirectChat(id,peer?.username||'Student');}));el.append(button('Remove connection',async()=>{if(!confirm('Remove this connection?'))return;const ids=requests.data.filter(q=>q.status==='accepted'&&(q.sender_id===id||q.receiver_id===id)).map(q=>q.id);const {data,error}=await db.from('connection_requests').delete().in('id',ids).eq('status','accepted').select('id');if(error||!data?.length)throw Error('Removal failed');}));}
+ for(const id of acceptedIds){const peer=(peers.data||[]).find(p=>p.id===id);const el=card(myConnections,peer?.username||'Student');const campus=document.createElement('p');campus.textContent=universities.find(u=>u.id===peer?.university_id)?.name||'';el.append(campus);const messageButton=button('Message',async()=>{await openDirectChat(id,peer?.username||'Student');});messageButton.dataset.noticePeer=id;el.append(messageButton);el.append(button('Remove connection',async()=>{if(!confirm('Remove this connection?'))return;const ids=requests.data.filter(q=>q.status==='accepted'&&(q.sender_id===id||q.receiver_id===id)).map(q=>q.id);const {data,error}=await db.from('connection_requests').delete().in('id',ids).eq('status','accepted').select('id');if(error||!data?.length)throw Error('Removal failed');}));}
  const search=document.getElementById('studentSearch').value.trim().toLowerCase();
  const matches=students.data.filter(p=>!blockedIds.has(p.id)&&(p.username||'').toLowerCase().includes(search));
  if(!matches.length)directory.textContent='No students found.';
  for(const p of matches){const el=card(directory,p.username||'Student');const campus=document.createElement('small');campus.textContent=universities.find(u=>u.id===p.university_id)?.name||'';el.append(campus);const bio=document.createElement('p');bio.textContent=p.bio||'';el.append(bio);el.append(button('Block',async()=>{if(!confirm('Block this student and remove any connection?'))return;const {error}=await db.from('student_blocks').insert({blocker_id:uid,blocked_id:p.id});if(error)throw error;}));const related=requests.data.filter(q=>q.sender_id===p.id||q.receiver_id===p.id);const existing=related.find(q=>q.status==='accepted')||related.find(q=>q.status==='pending')||related[0];if(existing){const note=document.createElement('p');note.textContent=existing.status==='accepted'?'Connected':existing.status==='pending'?'Request pending':'Request declined';el.append(note);}else el.append(button('Connect',async()=>{const {error}=await db.from('connection_requests').insert({sender_id:uid,receiver_id:p.id,status:'pending'});if(error){throw Error('Connection request unavailable.');}}));}
- status.textContent='';
+ status.textContent='';refreshNotices();
  }catch{if(generation===connectionGeneration)status.textContent='Unable to load connections. Please refresh.';}
 }
 document.getElementById('refreshConnections').onclick=refreshConnections;
@@ -987,6 +988,32 @@ document.getElementById('betaFeedbackForm').addEventListener('submit',async e=>{
 });
 </script><script>
 (()=>{const account=document.getElementById('account'), rooms=document.getElementById('roomsSection'),chat=document.getElementById('chatSection'),connections=document.getElementById('studentConnections');const visible=e=>e&&!e.hidden&&getComputedStyle(e).display!=='none';const sync=()=>{document.getElementById('communitySignInHint').hidden=visible(account);document.getElementById('navAccount').href=visible(account)?'#account':'#login';document.getElementById('navCommunity').href=visible(chat)?'#chatSection':visible(rooms)?'#roomsSection':'#communityTopics';document.getElementById('navConnections').hidden=!visible(connections);};const observer=new MutationObserver(sync);[account,rooms,chat,connections].filter(Boolean).forEach(e=>observer.observe(e,{attributes:true,attributeFilter:['hidden','style','class']}));sync();})();
+</script>
+<script>
+// Device-local read indicators; existing database access policies remain unchanged.
+let noticeEpoch=0, noticeBusy=false;
+function readNoticeIds(uid){try{return new Set(JSON.parse(localStorage.getItem('ct-read-'+uid)||'[]'));}catch{return new Set();}}
+function markNoticeRead(uid,rows){try{const ids=readNoticeIds(uid);for(const m of rows)if(m.recipient_id===uid)ids.add(m.id);localStorage.setItem('ct-read-'+uid,JSON.stringify([...ids].slice(-3000)));}catch{}}
+async function refreshNotices(){
+ if(noticeBusy)return;
+ const panel=document.getElementById('studentConnections'),nav=document.getElementById('navConnections');
+ if(panel.hidden){nav.textContent='Connections';return;}
+ noticeBusy=true;const epoch=noticeEpoch;
+ try{
+ const {data:a,error}=await db.auth.getUser();if(error||!a.user)return;
+ const uid=a.user.id;
+ const [req,msg]=await Promise.all([db.from('connection_requests').select('id',{count:'exact',head:true}).eq('receiver_id',uid).eq('status','pending'),db.from('direct_messages').select('id,sender_id').eq('recipient_id',uid).order('created_at',{ascending:false}).limit(1000)]);
+ if(epoch!==noticeEpoch||panel.hidden||req.error||msg.error)return;
+ const read=readNoticeIds(uid), counts=new Map();
+ for(const m of msg.data)if(!read.has(m.id))counts.set(m.sender_id,(counts.get(m.sender_id)||0)+1);
+ const total=(req.count||0)+[...counts.values()].reduce((a,b)=>a+b,0);
+ nav.textContent='Connections'+(total?' ('+total+')':'');
+ for(const b of document.querySelectorAll('[data-notice-peer]')){const n=counts.get(b.dataset.noticePeer)||0;b.textContent='Message'+(n?' ('+n+' unread)':'');}
+ }catch{}finally{noticeBusy=false;}
+}
+db.auth.onAuthStateChange(()=>{noticeEpoch++;document.getElementById('navConnections').textContent='Connections';});
+setInterval(()=>{if(!document.hidden)refreshNotices();},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNotices();});
 </script>
 </body>
 </html>
