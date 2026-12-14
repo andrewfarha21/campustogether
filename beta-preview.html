@@ -189,7 +189,7 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 <nav class="site-nav" aria-label="Main navigation"><div class="nav-inner"><a href="#home">Home</a><a href="#communityTopics" id="navCommunity">Community</a><a href="#studentConnections" id="navConnections">Connections</a><a href="#login" id="navAccount">Account</a><a href="#supportResources">Support</a><a href="#founder">Founder</a></div></nav>
 
 <main>
-<section class="card" id="homeWelcome" aria-labelledby="homeWelcomeTitle">
+<section class="card" id="homeDashboard" hidden style="max-width:960px;box-sizing:border-box"><h2 id="dashboardGreeting">Welcome back!</h2><p>Your campus community is here for you.</p><div class="home-feature-grid"><article><h3>Connection requests</h3><p id="dashboardRequests" aria-live="polite">—</p><a class="home-cta" href="#studentConnections">View requests</a></article><article><h3>Unread messages</h3><p id="dashboardMessages" aria-live="polite">—</p><a class="home-cta" href="#studentConnections">View messages</a></article><article><h3>Discussion rooms</h3><p>Join the conversation.</p><a class="home-cta" href="#communityTopics">Explore rooms</a></article><article><h3>Find students</h3><p>Meet someone new.</p><a class="home-cta" href="#studentConnections">Find students</a></article></div></section><section class="card" id="homeWelcome" aria-labelledby="homeWelcomeTitle">
 <h2 id="homeWelcomeTitle">Find your people.</h2>
 <p>Make meaningful connections, share experiences and find support throughout your college journey.</p>
 <div class="home-feature-grid">
@@ -1028,20 +1028,24 @@ async function refreshNotices(){
  if(epoch!==noticeEpoch||panel.hidden||req.error||msg.error)return;
  const read=readNoticeIds(uid), counts=new Map();
  for(const m of msg.data)if(!read.has(m.id))counts.set(m.sender_id,(counts.get(m.sender_id)||0)+1);
- const total=(req.count||0)+[...counts.values()].reduce((a,b)=>a+b,0);
+ const unread=[...counts.values()].reduce((a,b)=>a+b,0); const total=(req.count||0)+unread;
+ document.getElementById('dashboardRequests').textContent=String(req.count||0);document.getElementById('dashboardMessages').textContent=String(unread);
  nav.textContent='Connections'+(total?' ('+total+')':'');
  for(const b of document.querySelectorAll('[data-notice-peer]')){const n=counts.get(b.dataset.noticePeer)||0;b.textContent='Message'+(n?' ('+n+' unread)':'');}
  }catch{}finally{noticeBusy=false;}
 }
-db.auth.onAuthStateChange(()=>{noticeEpoch++;document.getElementById('navConnections').textContent='Connections';});
+db.auth.onAuthStateChange(()=>{noticeEpoch++;document.getElementById('navConnections').textContent='Connections';document.getElementById('dashboardRequests').textContent='—';document.getElementById('dashboardMessages').textContent='—';});
 setInterval(()=>{if(!document.hidden)refreshNotices();},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNotices();});
 </script>
 <script>
 (()=> {
- const groups={home:['home','homeWelcome'],communityTopics:['communityTopics','roomsSection','chatSection'],studentConnections:['connectionsUnavailable','studentConnections','directChatPanel'],login:['login','account','betaFeedback','moderation'],supportResources:['supportResources','community-guidelines','privacy-policy'],founder:['founder']};
+ const groups={home:['home','homeDashboard','homeWelcome'],communityTopics:['communityTopics','roomsSection','chatSection'],studentConnections:['connectionsUnavailable','studentConnections','directChatPanel'],login:['login','account','betaFeedback','moderation'],supportResources:['supportResources','community-guidelines','privacy-policy'],founder:['founder']};
  const sections=Object.values(groups).flat().map(id=>document.getElementById(id)).filter(Boolean);
  const nav=document.querySelector('.site-nav');
+ const account=document.getElementById('account'), greeting=document.getElementById('welcomeTitle'), dashboard=document.getElementById('homeDashboard');
+ const syncDashboard=()=>{dashboard.hidden=account.hidden;document.getElementById('dashboardGreeting').textContent=greeting.textContent.startsWith('Welcome back, ')?greeting.textContent:'Welcome back!';};
+ const dashObserver=new MutationObserver(syncDashboard);dashObserver.observe(account,{attributes:true,attributeFilter:['hidden']});dashObserver.observe(greeting,{childList:true,characterData:true,subtree:true});syncDashboard();
  const join=document.getElementById('homeJoinLink');join.addEventListener('click',e=>{e.preventDefault();const target=document.getElementById('account').hidden?'#login':'#account';history.pushState(null,'',target);showPage(target);});
  function showPage(hash,scroll=true){
  const id=hash.replace(/^#/,'');
