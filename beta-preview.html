@@ -222,6 +222,17 @@ main:has(#homeWelcome:not([hidden]):not(.ct-page-off)){max-width:1240px}
 #homeWelcome .ct-founder-link{display:inline-block;margin:12px 0 0;font-weight:700}
 @media(max-width:760px){#home .ct-hero-layout,#homeWelcome .home-mission{grid-template-columns:1fr}#home .ct-hero-collage{aspect-ratio:16/10}#homeWelcome .home-feature-grid{grid-template-columns:1fr;gap:18px;margin-bottom:30px}#homeWelcome .ct-feature-photo{aspect-ratio:16/9}#homeWelcome .ct-feature-copy{padding:20px}}
 </style>
+<style id="ct-find-refresh">
+#homeWelcome .ct-find-kicker{color:#115e59;margin-bottom:10px}
+#homeWelcome .ct-find-grid{gap:20px}
+#homeWelcome .ct-find-grid article{border-radius:20px;border:1px solid #dce5df}
+#homeWelcome .ct-find-grid .ct-feature-copy{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:26px}
+#homeWelcome .ct-find-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#49635e;font-weight:750}
+#homeWelcome .ct-find-grid h3{font-size:clamp(23px,2.5vw,32px);line-height:1.15;margin:0}
+#homeWelcome .ct-find-grid p{color:#49635e;line-height:1.6}
+#homeWelcome .ct-find-grid a{display:inline-flex;align-items:center;gap:12px;min-height:44px;margin-top:auto;font-weight:750;text-decoration:none;border-bottom:2px solid #99d5ca}
+#homeWelcome .ct-find-grid a:hover{text-decoration:underline}
+</style>
 </head>
 
 <body>
@@ -236,12 +247,13 @@ main:has(#homeWelcome:not([hidden]):not(.ct-page-off)){max-width:1240px}
 
 <main>
 <section class="card" id="homeDashboard" hidden style="max-width:960px;box-sizing:border-box"><h2 id="dashboardGreeting">Welcome back!</h2><p>Your campus community is here for you.</p><div class="home-feature-grid"><article><h3>Connection requests</h3><p id="dashboardRequests" aria-live="polite">—</p><a class="home-cta" href="#studentConnections">View requests</a></article><article><h3>Unread messages</h3><p id="dashboardMessages" aria-live="polite">—</p><a class="home-cta" href="#studentConnections">View messages</a></article><article><h3>Discussion rooms</h3><p>Join the conversation.</p><a class="home-cta" href="#communityTopics">Explore rooms</a></article><article><h3>Find students</h3><p>Meet someone new.</p><a class="home-cta" href="#studentConnections">Find students</a></article></div></section><section class="card" id="homeWelcome" aria-labelledby="homeWelcomeTitle">
+<p class="ct-kicker ct-find-kicker">Your community starts here</p>
 <h2 id="homeWelcomeTitle">Find your people.</h2>
-<p>Make meaningful connections, share experiences and find support throughout your college journey.</p>
-<div class="home-feature-grid">
-<article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="People spending time together" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><h3>Make connections</h3><p>Meet fellow students and build friendships at your own pace.</p></div></article>
-<article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="Students working together" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><h3>Join the conversation</h3><p>Explore discussion rooms about college life, shared interests and personal growth.</p><a href="#communityTopics">Explore community</a></div></article>
-<article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="People gathered in a learning space" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><h3>Find support</h3><p>Discover resources for navigating the challenges of college.</p><a href="#supportResources">Explore resources</a></div></article>
+<p>From your first hello to lasting friendships, there's a place for you here.</p>
+<div class="home-feature-grid ct-find-grid">
+<article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="People spending time together" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><span class="ct-find-label">01 / Connect</span><h3>Turn strangers into friends.</h3><p>Meet fellow students, discover shared interests and build friendships at your own pace.</p><a href="#studentConnections">Find students <span aria-hidden="true">→</span></a></div></article>
+<article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="Students working together" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><span class="ct-find-label">02 / Community</span><h3>Be part of the conversation.</h3><p>Share experiences, ask questions and talk about the things that matter to you.</p><a href="#communityTopics">Explore community <span aria-hidden="true">→</span></a></div></article>
+<article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="People gathered in a learning space" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><span class="ct-find-label">03 / Support</span><h3>You don't have to do it alone.</h3><p>Discover resources to help you navigate college life, one step at a time.</p><a href="#supportResources">Find support <span aria-hidden="true">→</span></a></div></article>
 </div>
 <div class="home-mission"><img class="ct-mission-photo" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" alt="Friends spending time together outdoors" width="1000" height="750" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div><p class="ct-kicker">Our mission</p><h3>You belong here.</h3><p>Created by a student, for students. You don't have to have everything figured out, and you shouldn't have to figure it out alone.</p><a class="home-cta" href="#login" id="homeJoinLink">Join your campus</a><p><small>Currently invitation-only beta.</small></p><a class="ct-founder-link" href="#founder">Meet our founder</a></div></div>
 </section>
