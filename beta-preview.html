@@ -199,6 +199,7 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 
 <button onclick="signIn()">Send verification code</button>
 <label for="loginIdentifier">Returning students: username or email</label><input id="loginIdentifier" autocomplete="username" placeholder="Username or university email" maxlength="254"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password"><button onclick="passwordLogin()">Sign in with password</button>
+<details id="passwordRecovery"><summary>Forgot password?</summary><p>Verify your registered email to sign in and set a new password in Account.</p><label for="recoveryEmail">Registered email</label><input id="recoveryEmail" type="email" autocomplete="email"><button type="button" id="recoverySend" onclick="sendRecoveryCode()">Send recovery code</button><label for="recoveryCode">Email verification code</label><input id="recoveryCode" autocomplete="one-time-code" inputmode="numeric"><button type="button" id="recoveryVerify" onclick="verifyRecoveryCode()">Verify and sign in</button><p id="recoveryStatus" role="status"></p></details>
 
 <p id="status"></p>
 </div>
@@ -289,6 +290,18 @@ const db = supabase.createClient(
   "sb_publishable_Ccpf8PRPewEA923Q6zXxwg_k8jJ96HT"
 );
 
+async function sendRecoveryCode(){
+ const email=document.getElementById('recoveryEmail').value.trim(), status=document.getElementById('recoveryStatus'), button=document.getElementById('recoverySend');
+ if(!document.getElementById('recoveryEmail').checkValidity()||!email){status.textContent='Enter your registered email.';return;}
+ button.disabled=true;
+ try{await db.auth.signInWithOtp({email,options:{shouldCreateUser:false}});status.textContent='If this email can receive a code, check your inbox and spam folder.';}catch{status.textContent='Unable to request a code. Try again later.';}finally{button.disabled=false;}
+}
+async function verifyRecoveryCode(){
+ const email=document.getElementById('recoveryEmail').value.trim(), input=document.getElementById('recoveryCode'), status=document.getElementById('recoveryStatus'), button=document.getElementById('recoveryVerify');
+ if(!email||!input.value.trim()){status.textContent='Enter your email and verification code.';return;}
+ button.disabled=true;
+ try{const {error}=await db.auth.verifyOtp({email,token:input.value.trim(),type:'email'});if(error){status.textContent='Unable to verify code. Try again.';return;}document.getElementById('passwordStatus').textContent='Email verified. Set a new password below.';document.getElementById('newPassword').scrollIntoView({block:'center'});document.getElementById('newPassword').focus();}catch{status.textContent='Unable to verify code.';}finally{input.value='';button.disabled=false;}
+}
 async function passwordLogin() {
  const input=document.getElementById('loginPassword'), status=document.getElementById('status');
  const identifier=document.getElementById('loginIdentifier').value.trim();
