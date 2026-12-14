@@ -577,9 +577,12 @@ async function signOut() {
 }
 
 async function loadRooms() {
+  // The FSU room set is the shared CampusTogether community space for all participating universities.
   const { data, error } = await db
     .from('rooms')
-    .select('id,name');
+    .select('id,name')
+    .eq('university_id', 1)
+    .order('id');
 
   if (error) {
     document.getElementById('roomsList').textContent = 'Unable to load rooms. Please refresh and try again.';
