@@ -862,7 +862,62 @@ db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(sess
 <label for="universityFilter" style="display:block;margin-top:12px">University</label><select id="universityFilter" style="display:block;width:100%;box-sizing:border-box;padding:12px;font:inherit;margin:8px 0 16px;border:1px solid #a0b3b0;border-radius:8px;background:white;color:#203f3d"><option value="own">My university</option><option value="all">All universities</option></select><label for="studentSearch">Find students by username</label><input id="studentSearch" type="search" maxlength="80" placeholder="Search usernames">
 <button id="refreshConnections" type="button">Search / refresh</button><p id="connectionStatus" role="status"></p>
 <div class="connection-group"><h3>Incoming requests</h3><div id="incomingConnections"></div></div><div class="connection-group"><h3>My connections</h3><div id="myConnections"></div></div><div class="connection-group"><h3>Find students</h3><div id="studentDirectory"></div></div><div class="connection-group"><h3>Blocked accounts</h3><div id="blockedAccounts"></div></div></section>
+<section class="card" id="directChatPanel" hidden style="max-width:760px;margin:20px auto">
+ <h2 id="directChatTitle">Private conversation</h2>
+ <p>Only you and this connected student can see these messages.</p>
+ <div id="directChatMessages" aria-live="polite" style="max-height:360px;overflow-y:auto;padding:12px;border:1px solid #dce5df;border-radius:12px"></div>
+ <label for="directMessageInput">Your message</label>
+ <textarea id="directMessageInput" maxlength="2000" placeholder="Write a private message..." style="min-height:90px"></textarea>
+ <button id="sendDirectMessage" type="button">Send message</button>
+ <button id="refreshDirectChat" type="button">Refresh conversation</button>
+ <button id="closeDirectChat" type="button">Close conversation</button>
+ <p id="directChatStatus" role="status"></p>
+</section>
 <script>
+let activeDirectPeer=null;
+async function loadDirectMessages(){
+ const status=document.getElementById('directChatStatus'), list=document.getElementById('directChatMessages');
+ if(!activeDirectPeer)return;
+ status.textContent='Loading conversation…';
+ const {data:auth,error:authError}=await db.auth.getUser();
+ if(authError||!auth.user){status.textContent='Please sign in again.';return;}
+ const uid=auth.user.id, peer=activeDirectPeer.id;
+ const filter='and(sender_id.eq.'+uid+',recipient_id.eq.'+peer+'),and(sender_id.eq.'+peer+',recipient_id.eq.'+uid+')';
+ const {data,error}=await db.from('direct_messages').select('id,sender_id,recipient_id,body,created_at').or(filter).order('created_at',{ascending:true}).limit(100);
+ if(error){status.textContent='Unable to load this conversation. Confirm you are still connected and neither account has blocked the other.';return;}
+ list.replaceChildren();
+ if(!data.length){list.textContent='No messages yet. Start the conversation!';}
+ for(const m of data){
+  const item=document.createElement('article');item.style.cssText='padding:10px;margin:8px 0;border-radius:10px;background:'+(m.sender_id===uid?'#e4f4ef':'#f2f4f3');
+  const label=document.createElement('strong');label.textContent=m.sender_id===uid?'You':' '+activeDirectPeer.username;
+  const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=m.body;
+  const time=document.createElement('small');time.textContent=new Date(m.created_at).toLocaleString();
+  item.append(label,body,time);list.append(item);
+ }
+ list.scrollTop=list.scrollHeight;status.textContent='Conversation loaded.';
+}
+async function openDirectChat(peerId,username){
+ activeDirectPeer={id:peerId,username};
+ document.getElementById('directChatTitle').textContent='Chat with '+username;
+ document.getElementById('directChatPanel').hidden=false;
+ document.getElementById('directChatPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ await loadDirectMessages();
+}
+document.getElementById('sendDirectMessage').onclick=async()=>{
+ const input=document.getElementById('directMessageInput'),button=document.getElementById('sendDirectMessage'),status=document.getElementById('directChatStatus'),body=input.value.trim();
+ if(!activeDirectPeer||!body)return;
+ button.disabled=true;status.textContent='Sending…';
+ try{
+  const {data:auth,error:authError}=await db.auth.getUser();
+  if(authError||!auth.user)throw new Error('Please sign in again.');
+  const {error}=await db.from('direct_messages').insert({sender_id:auth.user.id,recipient_id:activeDirectPeer.id,body});
+  if(error)throw error;
+  input.value='';await loadDirectMessages();status.textContent='Message sent.';
+ }catch(e){status.textContent='Message not sent. You may no longer be connected, or one account may have blocked the other.';}
+ finally{button.disabled=false;}
+};
+document.getElementById('refreshDirectChat').onclick=loadDirectMessages;
+document.getElementById('closeDirectChat').onclick=()=>{activeDirectPeer=null;document.getElementById('directChatPanel').hidden=true;};
 let connectionGeneration=0;
 async function refreshConnections(){
  const generation=++connectionGeneration;
@@ -905,7 +960,7 @@ async function refreshConnections(){
  const myConnections=document.getElementById('myConnections');
  const acceptedIds=[...new Set(requests.data.filter(q=>q.status==='accepted').map(q=>q.sender_id===uid?q.receiver_id:q.sender_id))];
  if(!acceptedIds.length)myConnections.textContent='No connections yet.';
- for(const id of acceptedIds){const peer=(peers.data||[]).find(p=>p.id===id);const el=card(myConnections,peer?.username||'Student');const campus=document.createElement('p');campus.textContent=universities.find(u=>u.id===peer?.university_id)?.name||'';el.append(campus);el.append(button('Remove connection',async()=>{if(!confirm('Remove this connection?'))return;const ids=requests.data.filter(q=>q.status==='accepted'&&(q.sender_id===id||q.receiver_id===id)).map(q=>q.id);const {data,error}=await db.from('connection_requests').delete().in('id',ids).eq('status','accepted').select('id');if(error||!data?.length)throw Error('Removal failed');}));}
+ for(const id of acceptedIds){const peer=(peers.data||[]).find(p=>p.id===id);const el=card(myConnections,peer?.username||'Student');const campus=document.createElement('p');campus.textContent=universities.find(u=>u.id===peer?.university_id)?.name||'';el.append(campus);el.append(button('Message',async()=>{await openDirectChat(id,peer?.username||'Student');}));el.append(button('Remove connection',async()=>{if(!confirm('Remove this connection?'))return;const ids=requests.data.filter(q=>q.status==='accepted'&&(q.sender_id===id||q.receiver_id===id)).map(q=>q.id);const {data,error}=await db.from('connection_requests').delete().in('id',ids).eq('status','accepted').select('id');if(error||!data?.length)throw Error('Removal failed');}));}
  const search=document.getElementById('studentSearch').value.trim().toLowerCase();
  const matches=students.data.filter(p=>!blockedIds.has(p.id)&&(p.username||'').toLowerCase().includes(search));
  if(!matches.length)directory.textContent='No students found.';
