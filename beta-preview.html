@@ -251,7 +251,7 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 <li><strong>Respect everyone.</strong> Bullying, harassment, discrimination and personal attacks are not tolerated.</li>
 <li><strong>Support without judgment.</strong> Everyone experiences college differently. Listen, encourage and respect other perspectives.</li>
 <li><strong>Protect privacy.</strong> Never share another student's personal information or private conversations without permission.</li>
-<li><strong>Use anonymity responsibly.</strong> Anonymous posting is intended to help students feel comfortable expressing themselves, not to avoid accountability.</li>
+<li><strong>Post responsibly.</strong> New discussion posts display your username during the beta.</li>
 <li><strong>Keep the community safe.</strong> Threats, harmful content, spam and exploitation are prohibited.</li>
 <li><strong>Report concerning behavior.</strong> Help protect the community by reporting inappropriate content.</li>
 <li><strong>Understand our purpose.</strong> CampusTogether provides peer support, not professional counseling, medical advice or emergency services. If you need immediate crisis support, call or text 988. In an emergency, call 911.</li>
@@ -268,7 +268,7 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 <p>CampusTogether is an invitation-only peer-support community intended for adults aged 18 and older.</p>
 <h3>Information we collect</h3><p>We collect email addresses, account and authentication information, usernames, university affiliations, biographies, posts and timestamps, connection requests, blocks, reports, guidelines acceptance records, beta feedback linked to your account and technical login security information.</p>
 <h3>How we use information</h3><p>We use information to operate the community, verify accounts, facilitate connections, prevent misuse, moderate content and improve the service. We do not sell student personal information or display advertising during the private beta.</p>
-<h3>Anonymous posting and visibility</h3><p>Anonymous posts do not display your username to other students, but remain associated with your account in our database and may be identifiable by authorized administrators. Authorized students may view profiles and community posts. Discussions are not confidential and participants may copy or screenshot them. Avoid sharing sensitive or identifying information.</p>
+<h3>Anonymous posting and visibility</h3><p>New discussion posts display your username during the beta. Older anonymous posts remain associated with their original accounts and may be identifiable by authorized administrators. Authorized students may view profiles and community posts. Discussions are not confidential and participants may copy or screenshot them. Avoid sharing sensitive or identifying information.</p>
 <h3>Service providers and security</h3><p>We use Supabase for authentication and data storage and GitHub Pages for website hosting. These providers may process information necessary to operate their services. We use authentication and database access restrictions to help protect information, but cannot guarantee complete security.</p>
 <h3>Retention and deletion</h3><p>Contact us to request access to or deletion of your personal information. We aim to acknowledge requests within seven days and complete verified deletion requests within 30 days, subject to applicable legal requirements. We may need to verify account ownership and retain certain information for legitimate safety or legal reasons. A detailed retention schedule is still being established for the beta.</p>
 <h3>Peer support</h3><p>CampusTogether is not a healthcare provider, counseling service or emergency service. Discussions are not protected by therapist-patient confidentiality. In the United States, call or text 988 for crisis support or call 911 in an emergency.</p>
@@ -623,10 +623,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   <div class="post-composer"><label for="messageInput">Start a conversation</label><textarea id="messageInput" placeholder="Write a message..." maxlength="1000"></textarea>
 
-  <div id="postByline" hidden>
-    <label><input id="showUsername" type="checkbox" aria-describedby="bylineHint"> Show my username on this post</label>
-    <p id="bylineHint">If you leave this off, your username won’t appear on the post. It can still be linked to your account.</p>
-  </div>
+  <p id="bylineHint">Your username will appear on your post. Anonymous posting is temporarily unavailable.</p>
   <button id="sendButton" type="button">Post message</button></div>
 
   <button id="backButton" type="button">Back to Rooms</button>
@@ -644,8 +641,7 @@ document.getElementById('backButton').onclick = () => {
 let currentRoomId = null;
 
 function resetPostByline() {
-  document.getElementById('postByline').hidden = true;
-  document.getElementById('showUsername').checked = false;
+  // New discussion posts always display the profile username.
 }
 
 async function openRoom(room) {
@@ -680,8 +676,7 @@ async function loadMessages(quiet = false) {
   if (roomId !== currentRoomId || request !== messageRequest) return;
 
   const { data, error } = result;
-  if (missingByline) resetPostByline();
-  else if (!error) document.getElementById('postByline').hidden = false;
+
 
   if (error) {
     list.textContent = "Unable to load messages. Please refresh and try again.";
@@ -736,10 +731,7 @@ document.getElementById('sendButton').onclick = async () => {
 
   if (!content || !roomId) return;
 
-  const usernameOption = document.getElementById('showUsername');
-  const includeUsername = !document.getElementById('postByline').hidden && usernameOption.checked;
   button.disabled = true;
-  usernameOption.disabled = true;
 
   try {
     const { data, error: authError } = await db.auth.getUser();
@@ -755,7 +747,7 @@ document.getElementById('sendButton').onclick = async () => {
         room_id: roomId,
         user_id: data.user.id,
         content,
-        ...(includeUsername ? { author_username: '' } : {})
+        author_username: ''
       });
 
     if (error) {
@@ -765,14 +757,12 @@ document.getElementById('sendButton').onclick = async () => {
 
     if (currentRoomId === roomId) {
       if (input.value.trim() === content) input.value = '';
-      usernameOption.checked = false;
       await loadMessages();
     }
   } catch (error) {
     alert('Unable to send message. Please try again.');
   } finally {
     button.disabled = false;
-    usernameOption.disabled = false;
   }
 };
 </script>
@@ -862,7 +852,7 @@ document.getElementById('refreshReports').onclick=refreshReports;
 db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(session),0);});
 </script>
 <section class="card" id="studentConnections" hidden style="max-width:650px;margin:20px auto">
-<h2>Student connections</h2><p class="room-intro">Meet fellow students and build your campus community.</p><p>Joining the directory uses your profile username, not your anonymous post identity.</p>
+<h2>Student connections</h2><p class="room-intro">Meet fellow students and build your campus community.</p><p>Joining the directory uses your profile username.</p>
 <label for="universityFilter" style="display:block;margin-top:12px">University</label><select id="universityFilter" style="display:block;width:100%;box-sizing:border-box;padding:12px;font:inherit;margin:8px 0 16px;border:1px solid #a0b3b0;border-radius:8px;background:white;color:#203f3d"><option value="own">My university</option><option value="all">All universities</option></select><label for="studentSearch">Find students by username</label><input id="studentSearch" type="search" maxlength="80" placeholder="Search usernames">
 <button id="refreshConnections" type="button">Search / refresh</button><p id="connectionStatus" role="status"></p>
 <div class="connection-group"><h3>Incoming requests</h3><div id="incomingConnections"></div></div><div class="connection-group"><h3>My connections</h3><div id="myConnections"></div></div><div class="connection-group"><h3>Find students</h3><div id="studentDirectory"></div></div><div class="connection-group"><h3>Blocked accounts</h3><div id="blockedAccounts"></div></div></section>
