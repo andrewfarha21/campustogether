@@ -194,14 +194,42 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 #home .ct-hero-collage .ct-hero-photo:first-child{grid-row:span 2;object-position:center}
 @media(max-width:650px){#home .ct-hero-collage{aspect-ratio:16/10;gap:7px}}
 </style>
+<style id="ct-editorial-home">
+#home{padding:28px max(24px,calc((100% - 1240px)/2)) 24px;background:#103f3d}
+#home h3{margin-bottom:24px}
+#home .ct-hero-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(24px,5vw,70px)}
+#home h1{font-size:clamp(40px,5.5vw,76px);letter-spacing:-.045em;line-height:1.04}
+#home .ct-hero-copy>p{font-size:clamp(17px,2vw,21px);max-width:460px}
+#home .ct-hero-collage{aspect-ratio:5/4;gap:12px}
+#home .ct-hero-collage .ct-hero-photo{border-radius:18px}
+.ct-hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0}
+.ct-hero-actions a{display:inline-flex;align-items:center;justify-content:center;padding:13px 20px;min-height:44px;box-sizing:border-box;border-radius:10px;text-decoration:none;font-weight:700;background:#f7f6f0;color:#103f3d}
+.ct-hero-actions a+a{background:transparent;border:1px solid #a9d9cf;color:white}
+.ct-kicker{font-size:12px!important;letter-spacing:.14em;text-transform:uppercase;font-weight:750}
+.nav-inner{max-width:1240px}
+main:has(#homeWelcome:not([hidden]):not(.ct-page-off)){max-width:1240px}
+#homeWelcome{max-width:none!important;border:0;background:transparent;box-shadow:none;padding:clamp(18px,4vw,44px) 0}
+#homeWelcome>h2{font-size:clamp(32px,4vw,52px);text-align:center;letter-spacing:-.04em}
+#homeWelcome>p{text-align:center;max-width:640px;margin:0 auto 30px;color:#49635e;font-size:18px}
+#homeWelcome .home-feature-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:32px 0 52px}
+#homeWelcome .home-feature-grid article{box-shadow:0 8px 25px #173e3510;display:flex;flex-direction:column}
+#homeWelcome .ct-feature-photo{aspect-ratio:4/3}
+#homeWelcome .ct-feature-copy{padding:24px;flex:1}
+#homeWelcome .ct-feature-copy h3{font-size:23px;letter-spacing:-.025em}
+#homeWelcome .home-mission{display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:left;gap:clamp(20px,4vw,56px);padding:clamp(20px,4vw,48px);background:#e4f4ef}
+#homeWelcome .ct-mission-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px;background:#b6d9d0}
+#homeWelcome .home-mission h3{font-size:clamp(30px,4vw,48px);letter-spacing:-.04em;margin:0 0 12px}
+#homeWelcome .ct-founder-link{display:inline-block;margin:12px 0 0;font-weight:700}
+@media(max-width:760px){#home .ct-hero-layout,#homeWelcome .home-mission{grid-template-columns:1fr}#home .ct-hero-collage{aspect-ratio:16/10}#homeWelcome .home-feature-grid{grid-template-columns:1fr;gap:18px;margin-bottom:30px}#homeWelcome .ct-feature-photo{aspect-ratio:16/9}#homeWelcome .ct-feature-copy{padding:20px}}
+</style>
 </head>
 
 <body>
 
 <header id="home">
 <h3><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#99d5ca"/><circle cx="13" cy="13" r="4" fill="#115e59"/><circle cx="27" cy="13" r="4" fill="#115e59"/><path d="M6 29v-3a7 7 0 0 1 14 0 7 7 0 0 1 14 0v3" fill="none" stroke="#115e59" stroke-width="3.5" stroke-linecap="round"/></svg>CampusTogether</h3>
-<div class="ct-hero-layout"><div class="ct-hero-copy"><h1>College is better together.</h1>
-<p>College can be hard. You don't have to do it alone. Find people who understand, right on your campus.</p></div><div class="ct-hero-collage"><img class="ct-hero-photo" src="https://images.pexels.com/photos/7973039/pexels-photo-7973039.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1200" alt="Three students walking together on a university campus with notebooks and backpacks" width="1000" height="750" fetchpriority="high" decoding="async" referrerpolicy="no-referrer"><img class="ct-hero-photo" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="Friends spending time together outdoors" width="640" height="400" decoding="async" referrerpolicy="no-referrer"><img class="ct-hero-photo" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="Students working together" width="640" height="400" decoding="async" referrerpolicy="no-referrer"></div></div>
+<div class="ct-hero-layout"><div class="ct-hero-copy"><p class="ct-kicker">Created by students, for students</p><h1>College is better together.</h1>
+<p>College can be hard. You don't have to do it alone. Find people who understand, right on your campus.</p><div class="ct-hero-actions"><a href="#login">Join your campus</a><a href="#communityTopics">Explore community</a></div></div><div class="ct-hero-collage"><img class="ct-hero-photo" src="https://images.pexels.com/photos/7973039/pexels-photo-7973039.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1200" alt="Three students walking together on a university campus with notebooks and backpacks" width="1000" height="750" fetchpriority="high" decoding="async" referrerpolicy="no-referrer"><img class="ct-hero-photo" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="Friends spending time together outdoors" width="640" height="400" decoding="async" referrerpolicy="no-referrer"><img class="ct-hero-photo" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="Students working together" width="640" height="400" decoding="async" referrerpolicy="no-referrer"></div></div>
 <p class="beta-note">Testing preview — features may fail. Not actively monitored. Use fictional test messages only.</p>
 </header>
 <nav class="site-nav" aria-label="Main navigation"><div class="nav-inner"><a href="#home">Home</a><a href="#communityTopics" id="navCommunity">Community</a><a href="#studentConnections" id="navConnections">Connections</a><a href="#login" id="navAccount">Account</a><a href="#supportResources">Support</a><a href="#founder">Founder</a></div></nav>
@@ -215,7 +243,7 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 <article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="Students working together" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><h3>Join the conversation</h3><p>Explore discussion rooms about college life, shared interests and personal growth.</p><a href="#communityTopics">Explore community</a></div></article>
 <article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1523580494863-6f3031224c94?auto=format&amp;fit=crop&amp;w=640&amp;q=80" alt="People gathered in a learning space" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><h3>Find support</h3><p>Discover resources for navigating the challenges of college.</p><a href="#supportResources">Explore resources</a></div></article>
 </div>
-<div class="home-mission"><h3>You belong here.</h3><p>Created by a student, for students. You don't have to have everything figured out, and you shouldn't have to figure it out alone.</p><a class="home-cta" href="#login" id="homeJoinLink">Join your campus</a><p><small>Currently invitation-only beta.</small></p></div>
+<div class="home-mission"><img class="ct-mission-photo" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" alt="Friends spending time together outdoors" width="1000" height="750" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div><p class="ct-kicker">Our mission</p><h3>You belong here.</h3><p>Created by a student, for students. You don't have to have everything figured out, and you shouldn't have to figure it out alone.</p><a class="home-cta" href="#login" id="homeJoinLink">Join your campus</a><p><small>Currently invitation-only beta.</small></p><a class="ct-founder-link" href="#founder">Meet our founder</a></div></div>
 </section>
 
 <div class="card" id="login">
