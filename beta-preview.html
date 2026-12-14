@@ -859,6 +859,52 @@ async function refreshReports(){
  }
 }
 document.getElementById('refreshReports').onclick=refreshReports;
+
+const modTools=document.createElement('div');
+modTools.innerHTML='<h3>Student moderation</h3><label for="modStudentSearch">Username</label><input id="modStudentSearch" maxlength="80" placeholder="Enter at least two characters"><button type="button" id="modFindStudent">Find students</button><p id="modActionStatus" role="status"></p><div id="modStudents"></div>';
+document.getElementById('moderation').append(modTools);
+const modFind=document.getElementById('modFindStudent'), modResults=document.getElementById('modStudents'), modActionStatus=document.getElementById('modActionStatus');
+let modSearchVersion=0;
+async function modSearch(){
+ const version=++modSearchVersion,generation=modGeneration;
+ modResults.replaceChildren();modActionStatus.textContent='Searching…';
+ const term=document.getElementById('modStudentSearch').value.trim();
+ if(term.length<2){modActionStatus.textContent='Enter at least two characters.';return;}
+ const {data,error}=await db.rpc('beta_moderation_search',{search_term:term});
+ if(version!==modSearchVersion||generation!==modGeneration)return;
+ modActionStatus.textContent=error?'Search failed.':data.length?'Select a student.':'No matching students.';
+ if(error)return;
+ for(const student of data){
+ const b=document.createElement('button');b.type='button';b.textContent=student.username;b.onclick=()=>modStudent(student);modResults.append(b);
+ }
+}
+async function modStudent(student){
+ const version=++modSearchVersion,generation=modGeneration;
+ modResults.replaceChildren();
+ const heading=document.createElement('h4');heading.textContent=student.username;modResults.append(heading);
+ const reason=document.createElement('textarea');reason.maxLength=2000;reason.placeholder='Reason for disciplinary action';reason.setAttribute('aria-label','Reason for disciplinary action');modResults.append(reason);
+ const controls=document.createElement('div');modResults.append(controls);
+ const current=()=>version===modSearchVersion&&generation===modGeneration;
+ for(const [label,kind,hours] of [['Issue warning','warning',null],['Suspend 24 hours','suspension',24],['Suspend 7 days','suspension',168],['Permanent ban','ban',null]]){
+ const b=document.createElement('button');b.type='button';b.textContent=label;controls.append(b);
+ b.onclick=async()=>{if(!current())return;const why=reason.value.trim();if(!why){modActionStatus.textContent='Enter a reason first.';return;}if(!confirm(label+' for '+student.username+'?'))return;
+ for(const x of controls.querySelectorAll('button'))x.disabled=true;
+ const {error}=await db.rpc('beta_issue_moderation',{target_user:student.student_id,action_kind:kind,action_reason:why,suspension_hours:hours});
+ if(!current())return;modActionStatus.textContent=error?'Action failed.':'Action recorded.';if(error){for(const x of controls.querySelectorAll('button'))x.disabled=false;}else await modStudent(student);
+ };
+ }
+ const {data,error}=await db.rpc('beta_moderation_history',{target_user:student.student_id});
+ if(!current())return;
+ const h=document.createElement('h4');h.textContent='Moderation history';modResults.append(h);
+ if(error){modActionStatus.textContent='History unavailable.';return;}
+ if(!data.length){const p=document.createElement('p');p.textContent='No previous actions.';modResults.append(p);}
+ for(const a of data){const p=document.createElement('p');p.textContent=a.action+' — '+a.reason+' — '+new Date(a.created_at).toLocaleString()+(a.revoked_at?' (reversed)':a.expires_at?' — expires '+new Date(a.expires_at).toLocaleString():'');modResults.append(p);
+ if(!a.revoked_at){const b=document.createElement('button');b.type='button';b.textContent='Reverse action';modResults.append(b);b.onclick=async()=>{if(!current()||!confirm('Reverse this action?'))return;b.disabled=true;const {error}=await db.rpc('beta_reverse_moderation',{action_id:a.id});if(!current())return;modActionStatus.textContent=error?'Reversal failed.':'Action reversed.';if(error)b.disabled=false;else await modStudent(student);};}
+ }
+}
+modFind.onclick=modSearch;
+db.auth.onAuthStateChange(()=>{++modSearchVersion;modResults.replaceChildren();modActionStatus.textContent='';document.getElementById('modStudentSearch').value='';});
+
 db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>refreshModerator(session),0);});
 </script>
 <section class="card" id="connectionsUnavailable" style="max-width:650px;margin:20px auto"><h2>Connections</h2><p>Connections may still be loading. Sign in and complete your account setup if needed, then retry.</p><button type="button" id="retryConnections">Retry connections</button><p><a href="#login">Go to account</a></p></section><section class="card" id="studentConnections" hidden style="max-width:650px;margin:20px auto">
