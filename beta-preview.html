@@ -125,17 +125,25 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 @media(max-width:420px) { header h3 { margin-bottom:24px; } .topic-tile { padding:12px;font-size:14px; } main { padding:16px 12px; } }
 @media(prefers-reduced-motion:reduce) { button { transition:none!important; } }
 
+
+.site-nav {position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #dce5df;box-shadow:0 3px 12px #183c3909;}
+.nav-inner {max-width:900px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:6px 12px;scrollbar-width:thin;}
+.site-nav a {flex:0 0 auto;display:flex;align-items:center;min-height:44px;padding:0 13px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:650;}
+.site-nav a:hover,.site-nav a:focus-visible {background:#e4f4ef;}
+#home,#login,#account,#communityTopics,#roomsSection,#chatSection,#studentConnections,#supportResources,#founder {scroll-margin-top:76px;}
+@media(max-width:480px){.site-nav a{padding:0 10px;font-size:13px;}}
 </style>
 </head>
 
 <body>
 
-<header>
+<header id="home">
 <h3><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#99d5ca"/><circle cx="13" cy="13" r="4" fill="#115e59"/><circle cx="27" cy="13" r="4" fill="#115e59"/><path d="M6 29v-3a7 7 0 0 1 14 0 7 7 0 0 1 14 0v3" fill="none" stroke="#115e59" stroke-width="3.5" stroke-linecap="round"/></svg>CampusTogether</h3>
 <h1>College is better together.</h1>
 <p>College can be hard. You don't have to do it alone. Find people who understand, right on your campus.</p>
 <p class="beta-note">Testing preview — features may fail. Not actively monitored. Use fictional test messages only.</p>
 </header>
+<nav class="site-nav" aria-label="Main navigation"><div class="nav-inner"><a href="#home">Home</a><a href="#communityTopics" id="navCommunity">Community</a><a href="#studentConnections" id="navConnections" hidden>Connections</a><a href="#login" id="navAccount">Account</a><a href="#supportResources">Support</a><a href="#founder">Founder</a></div></nav>
 
 <main>
 
@@ -179,8 +187,8 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 <p id="communityAccessNotice" role="status" hidden>Accept both community guidelines and privacy policy, and confirm you are 18 or older to unlock the student community.</p><label for="newPassword">Set or change your password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><button onclick="setPassword()">Save password</button><p id="passwordStatus" role="status"></p><details><summary>Delete my account</summary><p>Request permanent deletion of your account and associated personal data, subject to necessary legal or safety retention. We aim to acknowledge requests within 7 days and complete verified requests within 30 days. You can contact campustogetherteam@gmail.com.</p><button type="button" id="deletionRequestBtn" disabled onclick="requestAccountDeletion()">Request account deletion</button><p id="deletionStatus" role="status"></p></details><button onclick="signOut()">Sign out</button>
 </div>
 
-<section class="card" aria-labelledby="founder-title"><h2 id="founder-title">Connect with the Founder</h2><p>Hey, I'm Andrew, the founder of CampusTogether.</p><p>I'm a college student just like you. I understand how overwhelming college can feel, especially when you're struggling to find your place.</p><p>I didn't create CampusTogether just to build a website. I created it because I genuinely care about helping other students feel less alone.</p><p>Whether you're looking for a friend, someone to talk to, or simply someone who will listen without judgment, you're welcome to reach out to me.</p><p>I may not always be able to respond immediately, and I'm not a mental health professional, but I'll do my best to be there for you. Please don't rely on me for emergency support.</p><p>You matter, and you deserve to feel like you belong.</p><p><strong>— Andrew Farha, Founder of CampusTogether</strong></p><p>Reach out to Andrew by email: <strong>campustogetherteam@gmail.com</strong></p><p><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=campustogetherteam%40gmail.com" target="_blank" rel="noopener noreferrer">Open in Gmail</a> · <a href="mailto:campustogetherteam@gmail.com">Use email app</a></p><button type="button" id="copyFounderEmail">Copy email address</button><p id="copyFounderEmailStatus" role="status"></p><div id="founderSocials" hidden></div></section>
-<div class="card">
+<section class="card" id="founder" aria-labelledby="founder-title"><h2 id="founder-title">Connect with the Founder</h2><p>Hey, I'm Andrew, the founder of CampusTogether.</p><p>I'm a college student just like you. I understand how overwhelming college can feel, especially when you're struggling to find your place.</p><p>I didn't create CampusTogether just to build a website. I created it because I genuinely care about helping other students feel less alone.</p><p>Whether you're looking for a friend, someone to talk to, or simply someone who will listen without judgment, you're welcome to reach out to me.</p><p>I may not always be able to respond immediately, and I'm not a mental health professional, but I'll do my best to be there for you. Please don't rely on me for emergency support.</p><p>You matter, and you deserve to feel like you belong.</p><p><strong>— Andrew Farha, Founder of CampusTogether</strong></p><p>Reach out to Andrew by email: <strong>campustogetherteam@gmail.com</strong></p><p><a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=campustogetherteam%40gmail.com" target="_blank" rel="noopener noreferrer">Open in Gmail</a> · <a href="mailto:campustogetherteam@gmail.com">Use email app</a></p><button type="button" id="copyFounderEmail">Copy email address</button><p id="copyFounderEmailStatus" role="status"></p><div id="founderSocials" hidden></div></section>
+<div class="card" id="communityTopics">
 <h2>Community topics</h2>
 <div class="topic-grid"><div class="topic-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20v-3a6 6 0 0 1 12 0v3m0-7a6 6 0 0 1 8 6v1"/></svg><span>Loneliness and friendship</span></div><div class="topic-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7a3 3 0 0 1 2 2 3 3 0 0 1 2-2h7v14h-7a3 3 0 0 0-2 2 3 3 0 0 0-2-2H3zM12 7v14"/></svg><span>Academic stress</span></div><div class="topic-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12z"/></svg><span>Mental health and wellness</span></div><div class="topic-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4z"/></svg><span>Finding your community</span></div></div>
 <p>Sign in to explore discussion rooms.</p>
@@ -219,7 +227,7 @@ summary { cursor:pointer; font-weight:650; padding:10px 0; }
 <h3>Changes and contact</h3><p>We may update this policy and will communicate material changes to users. For privacy requests, deletion requests or support, email <a href="mailto:campustogetherteam@gmail.com">campustogetherteam@gmail.com</a>.</p>
 </details></section>
 
-<div class="card">
+<div class="card" id="supportResources">
 <h2>Need immediate support?</h2>
 <p>CampusTogether is peer support, not professional care or a crisis service. Messages are not private and may be read by other signed-in users. Avoid sharing identifying or sensitive information.</p><p>Be respectful. Do not harass, threaten, or share someone else’s personal information.</p>
 <p><strong>CampusTogether is not monitored 24/7. Do not wait for a reply or report review in an emergency.</strong></p>
@@ -861,5 +869,8 @@ document.getElementById('betaFeedbackForm').addEventListener('submit',async e=>{
  catch{if(g===accessGeneration)status.textContent='Unable to send feedback. Please try again.';}
  finally{b.disabled=false;}
 });
-</script></body>
+</script><script>
+(()=>{const account=document.getElementById('account'), rooms=document.getElementById('roomsSection'),chat=document.getElementById('chatSection'),connections=document.getElementById('studentConnections');const visible=e=>e&&!e.hidden&&getComputedStyle(e).display!=='none';const sync=()=>{document.getElementById('navAccount').href=visible(account)?'#account':'#login';document.getElementById('navCommunity').href=visible(chat)?'#chatSection':visible(rooms)?'#roomsSection':'#communityTopics';document.getElementById('navConnections').hidden=!visible(connections);};const observer=new MutationObserver(sync);[account,rooms,chat,connections].filter(Boolean).forEach(e=>observer.observe(e,{attributes:true,attributeFilter:['hidden','style','class']}));sync();})();
+</script>
+</body>
 </html>
