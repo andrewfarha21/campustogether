@@ -255,7 +255,7 @@ main:has(#homeWelcome:not([hidden]):not(.ct-page-off)){max-width:1240px}
 <article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&amp;fit=crop&amp;w=800&amp;q=85" alt="Students working together" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><span class="ct-find-label">02 / Community</span><h3>Be part of the conversation.</h3><p>Share experiences, ask questions and talk about the things that matter to you.</p><a href="#communityTopics">Explore community <span aria-hidden="true">→</span></a></div></article>
 <article><img class="ct-feature-photo" src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&amp;fit=crop&amp;w=800&amp;q=85" alt="People gathered in a learning space" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="ct-feature-copy"><span class="ct-find-label">03 / Support</span><h3>You don't have to do it alone.</h3><p>Discover resources to help you navigate college life, one step at a time.</p><a href="#supportResources">Find support <span aria-hidden="true">→</span></a></div></article>
 </div>
-<div class="home-mission"><img class="ct-mission-photo" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" alt="Friends spending time together outdoors" width="1000" height="750" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div><p class="ct-kicker">Our purpose</p><h3>You belong here.</h3><p style="font-weight:700;color:#115e59">Created by a student, for students.</p><p>College is a journey of discovering who you are and where you belong. CampusTogether was created to make that journey a little less lonely. Whether you're looking for friendship, community or someone who understands, there's a place for you here.</p><a class="home-cta" href="#login" id="homeJoinLink">Join your campus</a><p><small>Currently invitation-only beta.</small></p><a class="ct-founder-link" href="#founder">Meet our founder</a></div></div>
+<div class="home-mission"><img class="ct-mission-photo" src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" alt="Friends spending time together outdoors" width="1000" height="750" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div><p class="ct-kicker">Our purpose</p><h3>You belong here.</h3><p style="font-weight:700;color:#115e59">Created by a student, for students.</p><p>College is a journey of discovering who you are and where you belong. CampusTogether was created to make that journey a little less lonely. Whether you're looking for friendship, community or someone who understands, there's a place for you here.</p><a class="home-cta" href="#login" id="homeJoinLink">Join your campus</a><p><small><span id="ctLaunchStatus">Currently invitation-only beta.</span></small></p><a class="ct-founder-link" href="#founder">Meet our founder</a></div></div>
 </section>
 
 <div class="card" id="login">
@@ -333,9 +333,9 @@ main:has(#homeWelcome:not([hidden]):not(.ct-page-off)){max-width:1240px}
 <h2 id="privacy-title">Privacy policy</h2>
 <p>Private beta — version 1.0</p>
 <details><summary>Read our privacy policy</summary>
-<p>CampusTogether is an invitation-only peer-support community intended for adults aged 18 and older.</p>
+<p>CampusTogether is a peer-support community intended for adults aged 18 and older.</p>
 <h3>Information we collect</h3><p>We collect email addresses, account and authentication information, usernames, university affiliations, biographies, posts and timestamps, connection requests, blocks, reports, guidelines acceptance records, beta feedback linked to your account and technical login security information.</p>
-<h3>How we use information</h3><p>We use information to operate the community, verify accounts, facilitate connections, prevent misuse, moderate content and improve the service. We do not sell student personal information or display advertising during the private beta.</p>
+<h3>How we use information</h3><p>We use information to operate the community, verify accounts, facilitate connections, prevent misuse, moderate content and improve the service. We do not sell student personal information or display advertising during the beta.</p>
 <h3>Anonymous posting and visibility</h3><p>New discussion posts display your username during the beta. Older anonymous posts remain associated with their original accounts and may be identifiable by authorized administrators. Authorized students may view profiles and community posts. Discussions are not confidential and participants may copy or screenshot them. Avoid sharing sensitive or identifying information.</p>
 <h3>Service providers and security</h3><p>We use Supabase for authentication and data storage and GitHub Pages for website hosting. These providers may process information necessary to operate their services. We use authentication and database access restrictions to help protect information, but cannot guarantee complete security.</p>
 <h3>Retention and deletion</h3><p>Contact us to request access to or deletion of your personal information. We aim to acknowledge requests within seven days and complete verified deletion requests within 30 days, subject to applicable legal requirements. We may need to verify account ownership and retain certain information for legitimate safety or legal reasons. A detailed retention schedule is still being established for the beta.</p>
@@ -437,7 +437,7 @@ async function createProfile() {
   });
 
   status.textContent = error
-    ? (error.message === "Invitation required" ? "CampusTogether is currently in private beta. An invitation is required to join." : error.code === "23505" ? "That username is unavailable or you already have a profile." : "Unable to create your profile. Use 3–24 letters, numbers or underscores and check your invitation.")
+    ? (error.message === "Invitation required" ? "Access is not available for this account. Check your eligibility or contact support." : error.code === "23505" ? "That username is unavailable or you already have a profile." : "Unable to create your profile. Use 3–24 letters, numbers or underscores and check your account eligibility.")
     : "Student profile created!";
   if (!error) { await refreshConnections(); }
 }
@@ -662,7 +662,7 @@ async function loadRooms() {
   const list = document.getElementById('roomsList');
   list.replaceChildren();
 
-  if (!data.length) list.textContent = 'No rooms are available. CampusTogether is currently invitation-only.';
+  if (!data.length) list.textContent = 'No rooms are available for your account yet.';
   data.forEach(room => {
     const button = document.createElement('button');
     button.textContent = room.name;
@@ -819,7 +819,7 @@ document.getElementById('sendButton').onclick = async () => {
       });
 
     if (error) {
-      alert(error.code === "42501" ? "You do not currently have permission to post. Check your beta invitation and sign in again." : "Unable to send your message. Please try again.");
+      alert(error.code === "42501" ? "You do not currently have permission to post. Check your account eligibility and sign in again." : "Unable to send your message. Please try again.");
       return;
     }
 
@@ -1165,6 +1165,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNot
  // Keep initial sign-in and landing content accessible; activate views when navigation is used.
  if(location.hash)showPage(location.hash,false);
  setInterval(()=>{if(!document.hidden&&activeDirectPeer&&!document.getElementById('directChatPanel').hidden&&!document.getElementById('directChatPanel').classList.contains('ct-page-off'))loadDirectMessages(true).catch(()=>{});},4000);
+})();
+</script>
+<script>
+(async function refreshCampusLaunchStatus(){
+ try {
+ const {data,error}=await db.rpc('beta_public_registration_enabled');
+ if(!error && data===true) document.getElementById('ctLaunchStatus').textContent='Public beta is open. Join with your supported university email.';
+ } catch(e) { /* Keep private-beta wording if status cannot be loaded. */ }
 })();
 </script>
 </body>
